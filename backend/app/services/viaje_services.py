@@ -1,4 +1,6 @@
 from uuid import UUID
+from datetime import datetime, time, timedelta, timezone
+from app.models.inspeccion_vehiculo_models import InspeccionVehiculo
 
 from fastapi import HTTPException
 from sqlalchemy.orm import Session
@@ -109,6 +111,21 @@ class ViajeService:
     def historial_conductor(self, conductor_id: int):
         return [self._respuesta(viaje) for viaje in self.repository.get_historial_conductor(conductor_id)]
 
+    def _validar_inspeccion_diaria(self, vehiculo_id: int, conductor_id: int):
+        # Las columnas almacenan UTC; la jornada operativa corresponde a Colombia.
+        ahora = utc_now_naive()
+        colombia = timezone(timedelta(hours=-5))
+        fecha = ahora.replace(tzinfo=timezone.utc).astimezone(colombia).date()
+        inicio = datetime.combine(fecha, time.min, tzinfo=colombia).astimezone(timezone.utc).replace(tzinfo=None)
+        inspeccion = self.repository.db.query(InspeccionVehiculo).filter(
+            InspeccionVehiculo.vehiculo_id == vehiculo_id,
+            InspeccionVehiculo.conductor_id == conductor_id,
+            InspeccionVehiculo.capturada_en >= inicio,
+            InspeccionVehiculo.capturada_en <= ahora,
+        ).order_by(InspeccionVehiculo.capturada_en.desc()).first()
+        if inspeccion is None:
+            raise HTTPException(status_code=409, detail="Completa y sincroniza el checklist del vehículo de hoy antes de iniciar el viaje")
+
     def iniciar(self, viaje_id: UUID, conductor_id: int, usuario_id: int):
         viaje = self.repository.get_viaje_for_update(viaje_id)
         if viaje is None or viaje.conductor_id != conductor_id:
@@ -132,6 +149,7 @@ class ViajeService:
             raise HTTPException(status_code=409, detail="La licencia del conductor está vencida o sin fecha registrada")
         if not licencia_compatible(conductor.licencia, vehiculo.licencia_minima_requerida):
             raise HTTPException(status_code=409, detail="La licencia del conductor ya no es compatible con el vehículo")
+        self._validar_inspeccion_diaria(viaje.vehiculo_id, conductor_id)
         viaje.estado_viaje = "en_camino"; viaje.iniciado_en = ahora
         vehiculo.estado_vehiculo = "en camino"; vehiculo.conductor_id = conductor_id
         conductor.estado_conductor = "en ruta"

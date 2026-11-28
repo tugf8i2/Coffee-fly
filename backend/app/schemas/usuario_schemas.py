@@ -11,13 +11,13 @@ class UsuarioBase(BaseModel):
     telefono_usuario: str = Field(min_length=10, max_length=10)
     tipo_documento: Optional[str] = Field(default=None, max_length=20)
     numero_documento: Optional[str] = Field(default=None, max_length=30)
-    contrasena: str = Field(min_length=7, max_length=20)
+    contrasena: str = Field(min_length=8, max_length=20)
 
     @field_validator("contrasena")
     @classmethod
     def validar_contrasena(cls, value):
         if value is None or not any(c.isupper() for c in value) or not any(c.islower() for c in value):
-            raise ValueError("La contraseña debe tener entre 7 y 20 caracteres, una mayúscula y una minúscula")
+            raise ValueError("La contraseña debe tener entre 8 y 20 caracteres, una mayúscula y una minúscula")
         return value
 
     @field_validator("correo_usuario")
@@ -60,13 +60,13 @@ class UsuarioUpdate(BaseModel):
     telefono_usuario: Optional[str] = Field(default=None, min_length=10, max_length=10)
     tipo_documento: Optional[str] = Field(default=None, max_length=20)
     numero_documento: Optional[str] = Field(default=None, max_length=30)
-    contrasena: Optional[str] = Field(default=None, min_length=7, max_length=20)
+    contrasena: Optional[str] = Field(default=None, min_length=8, max_length=20)
 
     @field_validator("contrasena")
     @classmethod
     def validar_contrasena(cls, value):
         if value is None or not any(c.isupper() for c in value) or not any(c.islower() for c in value):
-            raise ValueError("La contraseña debe tener entre 7 y 20 caracteres, una mayúscula y una minúscula")
+            raise ValueError("La contraseña debe tener entre 8 y 20 caracteres, una mayúscula y una minúscula")
         return value
 
     @field_validator("correo_usuario")

@@ -14,6 +14,7 @@ from app.core.security import hash_password
 from app.models.auth_session_models import AuthSession
 from app.models.carga_models import Carga
 from app.models.conductor_models import Conductor
+from app.models.inspeccion_vehiculo_models import InspeccionVehiculo
 from app.models.cooperativa_models import Cooperativa
 from app.models.entrega_models import Entrega
 from app.models.historial_asignacion_models import HistorialAsignacion
@@ -60,6 +61,7 @@ def cleanup(ids):
         if user_ids:
             db.query(AuditoriaOperativa).filter(AuditoriaOperativa.usuario_id.in_(user_ids)).delete(synchronize_session=False)
         if user_ids:
+            db.query(InspeccionVehiculo).filter(InspeccionVehiculo.conductor_id == ids.get("driver_id")).delete(synchronize_session=False)
             db.query(AuthSession).filter(AuthSession.user_id.in_(user_ids)).delete(synchronize_session=False)
         for delivery_id in (ids.get("delivery_id"), ids.get("second_delivery_id")):
             if delivery_id:
@@ -260,6 +262,15 @@ def main():
             assert any(item["id_viaje"] == ids["trip_id"] for item in assigned)
             dashboard = expect(client.get("/dashboard/", headers=driver_headers))
             assert dashboard["metricas"]["entregas_asignadas"] == 2
+            assert client.post(f"/viajes/{ids['trip_id']}/iniciar", headers=driver_headers).status_code == 409
+            inspection = expect(client.post("/inspecciones-vehiculo/", headers=driver_headers, json={
+                "client_inspection_id": str(uuid4()), "vehiculo_id": ids["vehicle_id"],
+                "viaje_id": ids["trip_id"], "capturada_en": datetime.now(timezone(timedelta(hours=-5))).isoformat(),
+                "items": [{"codigo": code, "estado": "bien"} for code in
+                          ("aceite", "llantas", "frenos", "luces", "documentos", "seguridad")],
+            }), 201)
+            captured_utc = datetime.fromisoformat(inspection["capturada_en"]).replace(tzinfo=timezone.utc)
+            assert abs((datetime.now(timezone.utc) - captured_utc).total_seconds()) < 5
             started = expect(client.post(f"/viajes/{ids['trip_id']}/iniciar", headers=driver_headers))
             assert started["estado_viaje"] == "en_camino"
             canceled_in_transit = expect(client.patch(

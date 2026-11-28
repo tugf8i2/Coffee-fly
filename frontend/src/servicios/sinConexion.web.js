@@ -1,3 +1,4 @@
+import { readOfflineStorage, writeOfflineStorage, withOfflineLock } from './cifradoSinConexion.web';
 import { createClientUuid } from './idCliente';
 
 import { API_BASE_URL, fetchApi } from '../configuracion';
@@ -14,7 +15,7 @@ const QUEUE_KEY = 'coffee-fly-sync-queue';
 const REJECTED_KEY = 'coffee-fly-sync-rejected';
 const LAST_SYNC_KEY = 'coffee-fly-last-sync';
 const SYNC_STATE_KEY = 'coffee-fly-sync-state';
-const MAX_QUEUE_BYTES = 4 * 1024 * 1024;
+const MAX_QUEUE_BYTES = 2 * 1024 * 1024;
 
 const synchronizationPromises = new Map();
 
@@ -29,20 +30,15 @@ async function scopedKey(key, ownerOverride = null) {
   return ownedStorageKey(key, ownerId);
 }
 
-function readArray(key) {
-  const raw = window.localStorage.getItem(key);
+async function readArray(key) {
+  const raw = await readOfflineStorage(key);
   if (!raw) return [];
-  try {
-    const parsed = JSON.parse(raw);
-    return Array.isArray(parsed) ? parsed : [];
-  } catch {
-    window.localStorage.removeItem(key);
-    return [];
-  }
+  const parsed = JSON.parse(raw);
+  if (!Array.isArray(parsed)) throw new Error('La cola offline tiene un formato invÃ¡lido. Se conservÃ³ para recuperaciÃ³n.');
+  return parsed;
 }
-
 const getQueue = () => readArray(QUEUE_KEY);
-const putQueue = (items) => window.localStorage.setItem(QUEUE_KEY, JSON.stringify(items));
+const putQueue = (items) => writeOfflineStorage(QUEUE_KEY, JSON.stringify(items));
 
 function idempotencyKey(tipo, payload) {
   const key = payload.client_point_id || payload.client_request_id || payload.client_event_id || payload.client_inspection_id;
@@ -50,18 +46,18 @@ function idempotencyKey(tipo, payload) {
 }
 
 function removeQueueItem(id) {
-  putQueue(getQueue().filter((item) => item.id !== id));
+  return withOfflineLock(async () => putQueue((await getQueue()).filter(item => item.id !== id)));
 }
-
 function updateQueueItem(id, changes) {
-  putQueue(getQueue().map((item) => (item.id === id ? { ...item, ...changes } : item)));
+  return withOfflineLock(async () => putQueue((await getQueue()).map(item => item.id === id ? { ...item, ...changes } : item)));
 }
-
 function preserveRejection(item, reason) {
-  const rejected = readArray(REJECTED_KEY);
-  rejected.push({ ...item, motivo: reason, rechazado_en: new Date().toISOString() });
-  window.localStorage.setItem(REJECTED_KEY, JSON.stringify(rejected.slice(-200)));
-  removeQueueItem(item.id);
+  return withOfflineLock(async () => {
+    const rejected = await readArray(REJECTED_KEY);
+    rejected.push({ ...item, motivo: reason, rechazado_en: new Date().toISOString() });
+    await writeOfflineStorage(REJECTED_KEY, JSON.stringify(rejected.slice(-200)));
+    await putQueue((await getQueue()).filter(entry => entry.id !== item.id));
+  });
 }
 
 async function readJson(response) {
@@ -90,77 +86,79 @@ export async function estaEnLinea() {
 
 export async function encolar(tipo, payload) {
   const ownerId = await currentOwnerId();
-  if (!ownerId) throw new Error('Inicia sesión antes de guardar operaciones offline.');
-  const list = getQueue();
-  const key = idempotencyKey(tipo, payload);
-  if (key && list.some((item) => belongsToOwner(item, ownerId) && item.clave_idempotencia === key)) {
-    return { inserted: false };
-  }
-  const item = {
-    id: key || createClientUuid(),
-    tipo,
-    payload,
-    creado_en: new Date().toISOString(),
-    intentos: 0,
-    proximo_intento: null,
-    ultimo_error: null,
-    clave_idempotencia: key,
-    owner_id: ownerId,
-  };
-  const serialized = JSON.stringify([...list, item]);
-  if (new Blob([serialized]).size > MAX_QUEUE_BYTES) {
-    throw new Error('El almacenamiento offline del navegador está lleno. Conéctate para sincronizar.');
-  }
-  putQueue([...list, item]);
-  return { inserted: true };
+  if (!ownerId) throw new Error('Inicia sesiÃ³n antes de guardar operaciones offline.');
+  return withOfflineLock(async () => {
+    const list = await getQueue();
+    const key = idempotencyKey(tipo, payload);
+    if (key && list.some((item) => belongsToOwner(item, ownerId) && item.clave_idempotencia === key)) {
+      return { inserted: false };
+    }
+    const item = {
+      id: `${ownerId}:${key || createClientUuid()}`,
+      tipo,
+      payload,
+      creado_en: new Date().toISOString(),
+      intentos: 0,
+      proximo_intento: null,
+      ultimo_error: null,
+      clave_idempotencia: key,
+      owner_id: ownerId,
+    };
+    const serialized = JSON.stringify([...list, item]);
+    if (new Blob([serialized]).size > MAX_QUEUE_BYTES) {
+      throw new Error('El almacenamiento offline del navegador estÃ¡ lleno. ConÃ©ctate para sincronizar.');
+    }
+    await putQueue([...list, item]);
+    return { inserted: true };
+  });
 }
 
 export async function guardarUltimaSincronizacion(ownerOverride = null) {
   const value = new Date().toISOString();
   const key = await scopedKey(LAST_SYNC_KEY, ownerOverride);
-  if (!key) throw new Error('Inicia sesión para guardar el estado de sincronización.');
-  window.localStorage.setItem(key, value);
+  if (!key) throw new Error('Inicia sesiÃ³n para guardar el estado de sincronizaciÃ³n.');
+  await writeOfflineStorage(key, value);
   return value;
 }
 
 export async function obtenerUltimaSincronizacion() {
   const key = await scopedKey(LAST_SYNC_KEY);
-  return key ? window.localStorage.getItem(key) : null;
+  return key ? await readOfflineStorage(key) : null;
 }
 
 export async function guardarCacheDashboard(data) {
   const key = await scopedKey('coffee-fly-dashboard');
-  if (!key) throw new Error('Inicia sesión para guardar datos offline.');
-  window.localStorage.setItem(key, JSON.stringify(data));
+  if (!key) throw new Error('Inicia sesiÃ³n para guardar datos offline.');
+  await writeOfflineStorage(key, JSON.stringify(data));
 }
 
 export async function obtenerCacheDashboard() {
   const key = await scopedKey('coffee-fly-dashboard');
-  const value = key ? window.localStorage.getItem(key) : null;
+  const value = key ? await readOfflineStorage(key) : null;
   return value ? JSON.parse(value) : null;
 }
 
 export async function guardarRutaEntrega(entregaId, ruta) {
   const key = await scopedKey(`coffee-fly-ruta:${entregaId}`);
-  if (!key) throw new Error('Inicia sesión para guardar la ruta offline.');
-  window.localStorage.setItem(key, JSON.stringify(ruta));
+  if (!key) throw new Error('Inicia sesiÃ³n para guardar la ruta offline.');
+  await writeOfflineStorage(key, JSON.stringify(ruta));
 }
 
 export async function obtenerRutaEntrega(entregaId) {
   const key = await scopedKey(`coffee-fly-ruta:${entregaId}`);
-  const value = key ? window.localStorage.getItem(key) : null;
+  const value = key ? await readOfflineStorage(key) : null;
   return value ? JSON.parse(value) : null;
 }
 
 export async function guardarUbicacionFincaLocal(ubicacion) {
   const key = await scopedKey('coffee-fly-ubicacion-finca');
-  if (!key) throw new Error('Inicia sesión para guardar la ubicación offline.');
-  window.localStorage.setItem(key, JSON.stringify(ubicacion));
+  if (!key) throw new Error('Inicia sesiÃ³n para guardar la ubicaciÃ³n offline.');
+  await writeOfflineStorage(key, JSON.stringify(ubicacion));
 }
 
 export async function obtenerUbicacionFincaLocal() {
   const key = await scopedKey('coffee-fly-ubicacion-finca');
-  const value = key ? window.localStorage.getItem(key) : null;
+  const value = key ? await readOfflineStorage(key) : null;
   return value ? JSON.parse(value) : null;
 }
 
@@ -174,7 +172,7 @@ async function enviar(tipo, payload, token) {
       headers,
       body: JSON.stringify({ latitud: payload.latitud, longitud: payload.longitud, direccion: payload.direccion }),
     });
-    fallback = 'No fue posible sincronizar la ubicación de la finca';
+    fallback = 'No fue posible sincronizar la ubicaciÃ³n de la finca';
   } else if (tipo === 'solicitud') {
     response = await fetchApi(`${API_BASE_URL}/solicitudes/sincronizar`, {
       method: 'POST',
@@ -204,7 +202,7 @@ async function enviar(tipo, payload, token) {
     response = await fetchApi(`${API_BASE_URL}/inspecciones-vehiculo/`, {
       method: 'POST', headers, body: JSON.stringify(payload),
     });
-    fallback = 'No fue posible sincronizar la inspección del vehículo';
+    fallback = 'No fue posible sincronizar la inspecciÃ³n del vehÃ­culo';
   } else {
     response = await fetchApi(`${API_BASE_URL}/entregas/${payload.entrega_id}/estado`, {
       method: 'PATCH',
@@ -218,30 +216,32 @@ async function enviar(tipo, payload, token) {
   return data;
 }
 
-function migrateQueue(ownerId) {
-  const migrated = assignLegacyOwner(getQueue(), ownerId).map((item) => {
-    let payload = item.payload;
-    if (item.tipo === 'solicitud' && !payload.client_request_id) {
-      payload = { ...payload, client_request_id: createClientUuid() };
-    }
-    const key = idempotencyKey(item.tipo, payload);
-    return {
-      ...item,
-      id: item.id || key || createClientUuid(),
-      payload,
-      intentos: Number(item.intentos || 0),
-      proximo_intento: item.proximo_intento || null,
-      ultimo_error: item.ultimo_error || null,
-      clave_idempotencia: item.clave_idempotencia || key,
-      owner_id: item.owner_id,
-    };
+async function migrateQueue(ownerId) {
+  return withOfflineLock(async () => {
+    const migrated = assignLegacyOwner(await getQueue(), ownerId).map((item) => {
+      let payload = item.payload;
+      if (item.tipo === 'solicitud' && !payload.client_request_id) {
+        payload = { ...payload, client_request_id: createClientUuid() };
+      }
+      const key = idempotencyKey(item.tipo, payload);
+      return {
+        ...item,
+        id: item.id || key || createClientUuid(),
+        payload,
+        intentos: Number(item.intentos || 0),
+        proximo_intento: item.proximo_intento || null,
+        ultimo_error: item.ultimo_error || null,
+        clave_idempotencia: item.clave_idempotencia || key,
+        owner_id: item.owner_id,
+      };
+    });
+    await putQueue(migrated);
+    return migrated;
   });
-  putQueue(migrated);
-  return migrated;
 }
 
 async function synchronize(token, ownerId) {
-  const queued = migrateQueue(ownerId).filter((item) => belongsToOwner(item, ownerId));
+  const queued = (await migrateQueue(ownerId)).filter((item) => belongsToOwner(item, ownerId));
   if (!navigator.onLine) return { sincronizadas: 0, conflictos: 0, descartadas: 0, pendientes: queued.length, estado: 'offline' };
 
   const now = Date.now();
@@ -257,28 +257,28 @@ async function synchronize(token, ownerId) {
   for (const item of due) {
     try {
       await enviar(item.tipo, item.payload, token);
-      removeQueueItem(item.id);
+      await removeQueueItem(item.id);
       sincronizadas += 1;
     } catch (error) {
       ultimoError = error.message;
       const action = classifySyncFailure(item.tipo, error.status, error instanceof SyntaxError);
       if (action === 'reject') {
-        preserveRejection(item, error instanceof SyntaxError ? 'Payload local corrupto' : error.message);
+        await preserveRejection(item, error instanceof SyntaxError ? 'Payload local corrupto' : error.message);
         descartadas += 1;
         continue;
       }
       if (action === 'conflict') {
-        removeQueueItem(item.id);
+        await removeQueueItem(item.id);
         conflictos += 1;
         continue;
       }
       if (action === 'auth_required') {
-        updateQueueItem(item.id, { ultimo_error: error.message });
+        await updateQueueItem(item.id, { ultimo_error: error.message });
         estado = 'auth_required';
         break;
       }
       const attempts = Number(item.intentos || 0) + 1;
-      updateQueueItem(item.id, {
+      await updateQueueItem(item.id, {
         intentos: attempts,
         proximo_intento: new Date(Date.now() + retryDelaySeconds(attempts) * 1000).toISOString(),
         ultimo_error: error.message,
@@ -289,10 +289,10 @@ async function synchronize(token, ownerId) {
   }
 
   if (sincronizadas) await guardarUltimaSincronizacion(ownerId);
-  const pendientes = getQueue().filter((item) => belongsToOwner(item, ownerId)).length;
+  const pendientes = (await getQueue()).filter((item) => belongsToOwner(item, ownerId)).length;
   if (estado === 'synced' && pendientes) estado = 'pending';
   const result = { sincronizadas, conflictos, descartadas, pendientes, pendiente: pendientes > 0, estado, ultimoError };
-  window.localStorage.setItem(
+  await writeOfflineStorage(
     ownedStorageKey(SYNC_STATE_KEY, ownerId),
     JSON.stringify({ ...result, actualizadoEn: new Date().toISOString() }),
   );

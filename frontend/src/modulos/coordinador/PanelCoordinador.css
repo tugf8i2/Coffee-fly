@@ -549,7 +549,7 @@
 }
 .coord-badge.blue {
   background: #deeeff;
-  color: #096ace;
+  color: #075bb5;
 }
 .coord-badge.red {
   background: #ffe0db;
@@ -1249,3 +1249,6 @@
     gap: 14px 10px;
   }
 }
+
+/* Attribution links remain distinguishable without relying on color. */
+.maplibregl-ctrl-attrib a { text-decoration: underline; }

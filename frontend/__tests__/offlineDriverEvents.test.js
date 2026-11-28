@@ -1,3 +1,10 @@
+// Business routing is isolated here; real Web Crypto/IndexedDB is tested in the browser harness.
+jest.mock('../src/servicios/cifradoSinConexion.web', () => ({
+  readOfflineStorage: async key => global.window.localStorage.getItem(key),
+  writeOfflineStorage: async (key, value) => global.window.localStorage.setItem(key, value),
+  withOfflineLock: action => action(),
+}));
+import { readOfflineStorage } from '../src/servicios/cifradoSinConexion.web';
 const mockFetchApi = jest.fn();
 
 jest.mock('../src/configuracion', () => ({
@@ -81,7 +88,7 @@ describe('novedades del conductor offline', () => {
     await enviarOSolicitarEnCola('evento_conductor', incident, 'token-1');
     await enviarOSolicitarEnCola('evento_conductor', incident, 'token-1');
 
-    const queued = JSON.parse(window.localStorage.getItem('coffee-fly-sync-queue'));
+    const queued = JSON.parse(await readOfflineStorage('coffee-fly-sync-queue'));
     expect(queued).toHaveLength(1);
     expect(queued[0].clave_idempotencia).toBe(`evento_conductor:${incident.client_event_id}`);
     expect(mockFetchApi).not.toHaveBeenCalled();
@@ -91,7 +98,7 @@ describe('novedades del conductor offline', () => {
     Object.defineProperty(global.navigator, 'onLine', { configurable: true, value: false });
     await enviarOSolicitarEnCola('inspeccion_vehiculo', inspection, 'token-1');
     await enviarOSolicitarEnCola('inspeccion_vehiculo', inspection, 'token-1');
-    const queued = JSON.parse(window.localStorage.getItem('coffee-fly-sync-queue'));
+    const queued = JSON.parse(await readOfflineStorage('coffee-fly-sync-queue'));
     expect(queued).toHaveLength(1);
     expect(queued[0].clave_idempotencia).toBe(`inspeccion_vehiculo:${inspection.client_inspection_id}`);
   });

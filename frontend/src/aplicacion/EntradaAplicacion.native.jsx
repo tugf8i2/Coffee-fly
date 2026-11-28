@@ -1,3 +1,4 @@
+import { isTrustedAppUrl } from '../servicios/origenWebView';
 import React, { useCallback, useRef, useState } from 'react';
 import { AppState, BackHandler, StyleSheet, Text, TouchableOpacity, View } from 'react-native';
 import { StatusBar } from 'expo-status-bar';
@@ -80,7 +81,7 @@ function EntradaWebView() {
   const handleSecureSession = useCallback(async (request, pageUrl) => {
     if (!request.requestId || !['get', 'set', 'delete'].includes(request.action)) return;
     // Solo el origen propio puede leer o modificar la sesión del dispositivo.
-    if (pageUrl !== APP_URL && !pageUrl?.startsWith(`${APP_URL}/`)) return;
+    if (!isTrustedAppUrl(pageUrl, APP_URL)) return;
     let detail = { requestId: request.requestId };
     try {
       if (request.action === 'get') {
@@ -156,7 +157,9 @@ function EntradaWebView() {
         }}
         onLoadEnd={() => publishAppState(AppState.currentState)}
         onNavigationStateChange={(state) => setCanGoBack(state.canGoBack)}
+        onShouldStartLoadWithRequest={(request) => isTrustedAppUrl(request.url, APP_URL)}
         onMessage={(event) => {
+          if (!isTrustedAppUrl(event.nativeEvent.url, APP_URL)) return;
           if (event.nativeEvent.data === 'navigation_sensors_start') startSensors();
           if (event.nativeEvent.data === 'navigation_sensors_stop') stopSensors();
           if (event.nativeEvent.data?.startsWith('{')) {

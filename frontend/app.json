@@ -3,7 +3,7 @@
     "name": "Coffee Fly",
     "slug": "coffee-fly",
     "scheme": "coffee-fly",
-    "version": "1.0.0",
+    "version": "1.0.1",
     "orientation": "default",
     "icon": "./assets/icon.png",
     "userInterfaceStyle": "automatic",
@@ -96,7 +96,6 @@
       "expo-font",
       "@react-native-community/datetimepicker"
     ],
-
     "extra": {
       "eas": {
         "projectId": "a09e0e55-6fef-4fc6-889c-f4e3c634a181"

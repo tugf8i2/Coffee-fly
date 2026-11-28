@@ -232,7 +232,7 @@ export default function GestionUsuarios({ go, token, initialRole = 'all' }) {
       <Text style={styles.label}>Tipo de documento</Text>
       <SelectorFormulario label="Tipo de documento" value={form.tipo_documento || ''} onValueChange={(value) => updateField('tipo_documento', value)} options={[["CC", "Cédula de ciudadanía"], ["CE", "Cédula de extranjería"], ["TI", "Tarjeta de identidad"], ["PAS", "Pasaporte"]]} placeholder="Selecciona el documento" />
       {field('Número de documento', 'numero_documento', { maxLength: 30 })}
-      {field(editingId ? 'Nueva contraseña (opcional)' : 'Contraseña (7 a 20 caracteres)', 'contrasena', { secureTextEntry: true, textContentType: 'newPassword', maxLength: 20 })}
+      {field(editingId ? 'Nueva contraseña (opcional)' : 'Contraseña (8 a 20 caracteres)', 'contrasena', { secureTextEntry: true, textContentType: 'newPassword', maxLength: 20 })}
       <Text style={styles.muted}>{PASSWORD_HELP}{editingId ? ' Deja el campo vacío para conservar la contraseña actual.' : ''}</Text>
       <Text style={styles.label}>Rol</Text>
       {Platform.OS === 'web' ? <select

@@ -10,3 +10,13 @@ web-build/
 *.keystore
 *.pem
 .env
+
+# Excluir resultados de QA y entornos locales del archivo de compilacion.
+outputs/
+.venv-qa/
+**/outputs/
+**/.venv-qa/
+**/__pycache__/
+**/.env
+**/.env.*
+!**/.env.example

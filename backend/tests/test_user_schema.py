@@ -23,10 +23,10 @@ class UserListSchemaTests(unittest.TestCase):
     def test_password_rules_apply_to_create_and_update(self):
         base = dict(nombre_usuario="Ana", apellido="Cafe", correo_usuario="ana@coffeefly.com", telefono_usuario="3001234567", rol_id=3)
         for schema, fields in [(UsuarioCreate, base), (UsuarioUpdate, {})]:
-            for password in [None, "", "Abcdef", "abcdefg", "ABCDEFG", "1234567", "Aa" + "x" * 19]:
+            for password in [None, "", "Abcdef", "Abcdefg", "Árboles", "abcdefg", "ABCDEFG", "1234567", "Aa" + "x" * 19]:
                 with self.subTest(schema=schema.__name__, password=password), self.assertRaises(ValidationError):
                     schema(**fields, contrasena=password)
-            for password in ["Abcdefg", "Admin123", "Árboles", "Aa" + "x" * 18]:
+            for password in ["Abcdefgh", "Admin123", "Árboles1", "Aa" + "x" * 18]:
                 self.assertEqual(schema(**fields, contrasena=password).contrasena, password)
 
     def test_edit_without_password_preserves_existing_password(self):

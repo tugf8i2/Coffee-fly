@@ -1,6 +1,6 @@
 {
   "name": "coffee-fly-frontend",
-  "version": "1.0.0",
+  "version": "1.0.1",
   "main": "index.js",
   "scripts": {
     "start": "expo start",
@@ -23,7 +23,7 @@
     "@noble/ciphers": "^2.4.0",
     "@react-native-community/datetimepicker": "9.1.0",
     "@react-native-community/netinfo": "12.0.1",
-    "expo": "~57.0.25",
+    "expo": "~57.0.34",
     "expo-battery": "~57.0.3",
     "expo-blur": "~57.0.3",
     "expo-constants": "~57.0.17",
@@ -64,7 +64,10 @@
   },
   "overrides": {
     "postcss": "8.5.26",
-    "uuid": "11.1.1"
+    "uuid": "11.1.1",
+    "@expo/fingerprint": {
+      "minimatch": "11.0.1"
+    }
   },
   "devDependencies": {
     "@expo/ngrok": "^4.1.3",

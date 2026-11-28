@@ -5,7 +5,7 @@ from sqlalchemy.orm import Session
 
 from app.core.auth import require_roles
 from app.core.database import get_db
-from app.core.time import utc_now_naive
+from app.core.time import utc_now_naive, to_utc_naive
 from app.models.inspeccion_vehiculo_models import InspeccionVehiculo
 from app.models.usuario_models import Usuario
 from app.models.viaje_models import Viaje
@@ -51,7 +51,7 @@ def registrar_inspeccion(
         viaje_id=datos.viaje_id,
         estado_general="con_novedades" if any(item["estado"] == "novedad" for item in items) else "aprobada",
         items=items,
-        capturada_en=datos.capturada_en.replace(tzinfo=None),
+        capturada_en=to_utc_naive(datos.capturada_en),
         sincronizada_en=utc_now_naive(),
     )
     db.add(record)
