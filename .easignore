@@ -18,3 +18,15 @@ artifacts/
 *.pem
 .env
 **/.env
+
+# Entornos y salidas de verificacion locales, nunca forman parte de la APK.
+.venv-qa/
+**/.venv-qa/
+.pytest_cache/
+**/.pytest_cache/
+.runtime/
+**/.env.*
+!**/.env.example
+*.sqlite
+*.sqlite3
+*.db
