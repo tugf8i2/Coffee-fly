@@ -59,6 +59,7 @@ export default function SeguimientoVehiculo({
   user,
   onDriverRoute,
   onDriverAction,
+  requestedDelivery,
   navigationVisible = true,
   connectionStatus = 'checking',
   darkMode = false,
@@ -84,7 +85,7 @@ export default function SeguimientoVehiculo({
   const [navigationRoute, setNavigationRoute] = useState([]);
   const [routeSummary, setRouteSummary] = useState(null);
   const actionRef = useRef(null);
-  const deliveryRef = useRef(null);
+  const deliveryRef = useRef(requestedDelivery || null);
   const trackingRequestsRef = useRef(null);
   if (!trackingRequestsRef.current)
     trackingRequestsRef.current = createLatestRequestController();
@@ -95,6 +96,7 @@ export default function SeguimientoVehiculo({
   const gpsUploadInProgressRef = useRef(false);
   const role = String(user?.rol || '').toLowerCase();
   const selectDelivery = useCallback((id) => {
+    if (deliveryRef.current !== id) setTracking(null);
     deliveryRef.current = id;
     setDelivery(id);
   }, []);
@@ -246,6 +248,15 @@ export default function SeguimientoVehiculo({
           setMessage('No hay vehículos en camino actualmente.', 'info');
           return;
         }
+        if (requestedDelivery && deliveryRef.current === requestedDelivery &&
+            !list.items.some(item => item.id_entrega === requestedDelivery)) {
+          const detail = await loadTracking(requestedDelivery);
+          if (detail?.estado_entrega === 'en camino') {
+            setActiveDeliveries([{ id_entrega: requestedDelivery, vehiculo_placa: detail.vehiculo_placa }, ...list.items]);
+            selectDelivery(requestedDelivery);
+            return;
+          }
+        }
         setActiveDeliveries(list.items);
         const selected =
           list.items.find((item) => item.id_entrega === deliveryRef.current) ||
@@ -257,14 +268,14 @@ export default function SeguimientoVehiculo({
     } catch (error) {
       setMessage(error.message);
     }
-  }, [loadTracking, role, selectDelivery, token]);
+  }, [loadTracking, requestedDelivery, role, selectDelivery, token]);
 
-  usePolling(load, 30000);
+  usePolling(load, 30000, navigationVisible || (role === 'conductor' && !activeTrip));
 
   useEffect(() => () => trackingRequestsRef.current.invalidate(), []);
 
   useEffect(() => {
-    if (!delivery || !token) return undefined;
+    if (!delivery || !token || !navigationVisible) return undefined;
     return connectTrackingSocket({
       deliveryId: delivery,
       token,
@@ -274,7 +285,7 @@ export default function SeguimientoVehiculo({
       },
       onStatus: setRealtimeState,
     });
-  }, [delivery, token]);
+  }, [delivery, token, navigationVisible]);
 
   useEffect(() => {
     if (role !== 'conductor' || !activeTrip || !delivery) {
@@ -405,7 +416,7 @@ export default function SeguimientoVehiculo({
       longitude: Number(tracking.destino_longitud),
     };
   }, [tracking?.destino_latitud, tracking?.destino_longitud]);
-  const routeOriginKey = last
+  const routeOriginKey = last && role !== 'conductor' ? 'ubicacion-inicial' : last
     ? `${Number(last.latitud).toFixed(3)}:${Number(last.longitud).toFixed(3)}`
     : '';
 
@@ -638,7 +649,7 @@ export default function SeguimientoVehiculo({
           setMapTheme((current) => (current === 'dark' ? 'day' : 'dark'))
         }
         map={
-          <MapaGpsConductor
+          <MapaGpsConductor plate={tracking.vehiculo_placa}
             controlsRef={gpsControlsRef}
             route={navigationRoute}
             destination={destination}
@@ -791,11 +802,10 @@ export default function SeguimientoVehiculo({
           <section className="coord-card">
             <div className="coord-live-grid">
               <div>
-                <TrackingMap
+                <TrackingMap position={remotePosition} mapTheme={mapTheme} plate={tracking.vehiculo_placa} routeName={tracking.ruta} destinationName={tracking.destino}
                   deliveryId={delivery}
                   destination={destination}
                   navigationRoute={navigationRoute}
-                  points={points}
                   coordinatorTheme
                 />
                 <div className="coord-timeline">
@@ -1030,6 +1040,12 @@ export default function SeguimientoVehiculo({
           <Text style={styles.cardTitle}>
             {tracking.vehiculo_placa} · {tracking.estado_entrega}
           </Text>
+          <TrackingMap position={remotePosition} mapTheme={mapTheme} plate={tracking.vehiculo_placa} routeName={tracking.ruta} destinationName={tracking.destino}
+            deliveryId={delivery}
+            destination={destination}
+            navigationRoute={navigationRoute}
+            coordinatorTheme={role === 'coordinador'}
+          />
           {role === 'caficultor' && tracking.conductor_nombre ? <View style={{ flexDirection: 'row', alignItems: 'center', gap: 10, marginVertical: 8 }}>
             <FotoConductor foto={tracking.conductor_foto_perfil} nombre={tracking.conductor_nombre} />
             <Text>Conductor asignado: {tracking.conductor_nombre}</Text>
@@ -1071,13 +1087,7 @@ export default function SeguimientoVehiculo({
             </Text>
           )}
 
-          <TrackingMap
-            deliveryId={delivery}
-            destination={destination}
-            navigationRoute={navigationRoute}
-            points={points}
-            coordinatorTheme={role === 'coordinador'}
-          />
+
         </View>
       ) : null}
 

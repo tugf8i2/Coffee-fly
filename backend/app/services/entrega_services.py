@@ -495,6 +495,7 @@ class EntregaService:
             "recoleccion_longitud": recoleccion_longitud,
             "cooperativa_nombre": cooperativa.nombre if cooperativa else None,
             "cooperativa_destino": cooperativa_destino or None,
+            "ruta": getattr(getattr(carga, "ruta", None), "nombre_ruta", None),
             "cooperativa_latitud": cooperativa_latitud,
             "cooperativa_longitud": cooperativa_longitud,
             "distancia_recoleccion_m": distancia_recoleccion,

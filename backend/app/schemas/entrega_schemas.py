@@ -253,6 +253,7 @@ class PuntoRutaResponse(BaseModel):
 
 
 class SeguimientoEntregaResponse(BaseModel):
+    ruta: Optional[str] = None
     entrega_id: UUID
     estado_entrega: str
     vehiculo_id: int

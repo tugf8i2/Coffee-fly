@@ -260,7 +260,7 @@ export default function CoordinadorLayout({
         get('/entregas/solicitudes-activas'),
         get('/entregas/historial?estado=en%20camino&pagina=1'),
         get('/entregas/conductores-disponibles'),
-        get('/monitoreo/resumen'),
+        current === 'dashboard' ? get('/monitoreo/resumen') : Promise.resolve(null),
         get('/entregas/eventos/notificaciones'),
       ]);
       const activeDeliveries = [...(activeFirstPage.items || [])];
@@ -322,7 +322,7 @@ export default function CoordinadorLayout({
     } finally {
       setLoading(false);
     }
-  }, [get, page]);
+  }, [get, page, current]);
   usePolling(load, 30000);
   const previousPage = useRef(page);
   useEffect(() => {
@@ -615,7 +615,9 @@ export default function CoordinadorLayout({
                   </div>
                   <FleetMap
                     vehicles={data.fleet?.vehiculos || []}
+                    staleAfterSeconds={data.fleet?.umbral_gps_segundos}
                     height={235}
+                    onDetail={id => go('tracking', false, id)}
                     mapTheme={darkMode ? 'dark' : 'day'}
                   />
                   <div className="coord-map-legend">

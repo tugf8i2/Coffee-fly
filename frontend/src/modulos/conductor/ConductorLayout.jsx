@@ -277,7 +277,9 @@ export default function ConductorLayout({
             longitude: Number(overviewPosition.point.longitud),
           },
           color: '#155eef',
-          title: 'Conductor',
+          title: trip?.vehiculo_placa || 'Mi vehículo',
+          heading: overviewPosition.point.rumbo_grados,
+          stale: overviewPosition.stale || overviewPosition.degraded,
         }
       : null,
     overviewDestination

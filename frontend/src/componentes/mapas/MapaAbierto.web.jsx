@@ -2,6 +2,8 @@ import { useEffect, useRef, useState } from 'react';
 import { Pressable, Text, View } from 'react-native';
 import * as maplibregl from 'maplibre-gl';
 import 'maplibre-gl/dist/maplibre-gl.css';
+import CapaVehiculos from './CapaVehiculos.web';
+const EMPTY_ROUTE = [];
 
 import {
   DEFAULT_MAP_CENTER,
@@ -19,13 +21,14 @@ const lngLat = (coordinate) => [Number(coordinate.longitude), Number(coordinate.
 const markerSignature = (marker) => [marker.kind, marker.size, marker.color, marker.draggable, Boolean(marker.title || marker.description)].join('|');
 const MAX_LOAD_RETRIES = 2;
 
-export default function MapaAbierto({ camera = {}, controlsRef, mapTheme = 'day', showNavigationControls = true, fallback, markers = [], onError, onManualMove, onMultiTouchStart, onMultiTouchEnd, onBearingChange, onMapPress, onMarkerDragEnd, route = [], routeColor = '#3214d6', routeWidth = 7, style }) {
+export default function MapaAbierto({ camera = {}, controlsRef, mapTheme = 'day', showNavigationControls = true, fallback, markers = [], onVehicleSelect, onError, onManualMove, onMultiTouchStart, onMultiTouchEnd, onBearingChange, onMapPress, onMarkerDragEnd, route = EMPTY_ROUTE, routeColor = '#3214d6', routeWidth = 7, style }) {
   const containerRef = useRef(null);
   const mapRef = useRef(null);
   const loadedMapRef = useRef(null);
   const markerRecordsRef = useRef(new Map());
   const routeFitKeyRef = useRef(null);
   const markerFitKeyRef = useRef(null);
+  const lastFollow = useRef(null);
   const animationRef = useRef(null);
   const startAnimationRef = useRef(() => {});
   const reportedFatalRef = useRef('');
@@ -90,6 +93,7 @@ export default function MapaAbierto({ camera = {}, controlsRef, mapTheme = 'day'
     setReady(false);
     setError('');
     setFatalError('');
+    lastFollow.current = null;
     routeFitKeyRef.current = null;
     markerFitKeyRef.current = null;
     const loadTimer = setTimeout(() => reportFatal('No fue posible cargar el mapa abierto.'), 12000);
@@ -273,7 +277,7 @@ export default function MapaAbierto({ camera = {}, controlsRef, mapTheme = 'day'
     map.setPaintProperty('coffee-fly-route-line', 'line-color', routeColor);
     map.setPaintProperty('coffee-fly-route-line', 'line-width', routeWidth);
     map.setPaintProperty('coffee-fly-route-border', 'line-width', routeWidth + 4);
-    if (camera.fitMode === 'route' && coordinates.length > 1 && routeFitKeyRef.current !== camera.fitKey) {
+    if (!camera.follow && camera.fitMode === 'route' && coordinates.length > 1 && routeFitKeyRef.current !== camera.fitKey) {
       routeFitKeyRef.current = camera.fitKey;
       const bounds = coordinates.reduce((value, coordinate) => value.extend(coordinate), new maplibregl.LngLatBounds(coordinates[0], coordinates[0]));
       map.fitBounds(bounds, { padding: camera.padding || 60, maxZoom: camera.maxZoom || 18, duration: 500 });
@@ -288,7 +292,7 @@ export default function MapaAbierto({ camera = {}, controlsRef, mapTheme = 'day'
     markerRecordsRef.current.forEach((record, id) => {
       if (!active.has(id)) { record.marker.remove(); markerRecordsRef.current.delete(id); }
     });
-    visible.forEach((item) => {
+    visible.filter(item => item.kind !== 'vehicle').forEach((item) => {
       const id = String(item.id);
       const coordinate = lngLat(item.coordinate);
       let record = markerRecordsRef.current.get(id);
@@ -300,11 +304,6 @@ export default function MapaAbierto({ camera = {}, controlsRef, mapTheme = 'day'
         if (item.kind === 'vehicle-location') {
           // Conserva la coordenada para el seguimiento de cámara sin dibujar un segundo cursor.
           element.style.cssText = 'width:1px;height:1px;opacity:0;pointer-events:none';
-        } else if (item.kind === 'vehicle') {
-          const size = item.size || 46;
-          element.style.cssText = `width:${size}px;height:${size}px;border-radius:50%;background:#fffffff5;box-shadow:0 2px 10px #0005;display:flex;align-items:center;justify-content:center`;
-          const arrow = document.createElement('span');
-          arrow.textContent = '▲'; arrow.style.cssText = `font-size:${Math.round(size * 0.67)}px;line-height:1;color:${item.color || '#155eef'}`; element.appendChild(arrow);
         } else if (item.kind === 'destination') {
           element.style.cssText = 'width:44px;height:58px;filter:drop-shadow(0 2px 4px #0004)';
           const svg = document.createElementNS('http://www.w3.org/2000/svg', 'svg');
@@ -349,10 +348,6 @@ export default function MapaAbierto({ camera = {}, controlsRef, mapTheme = 'day'
       }
       if (record.titleElement) record.titleElement.textContent = item.title || '';
       if (record.descriptionElement) record.descriptionElement.textContent = item.description || '';
-      if (item.kind === 'vehicle' && record.element.firstChild) {
-        record.element.firstChild.style.transform = `rotate(${Number(item.heading || 0)}deg)`;
-        record.element.firstChild.style.color = item.color || '#155eef';
-      }
     });
     const coordinates = visible.map((item) => lngLat(item.coordinate));
     if (camera.fitMode === 'markers' && coordinates.length && markerFitKeyRef.current !== camera.fitKey) {
@@ -363,19 +358,27 @@ export default function MapaAbierto({ camera = {}, controlsRef, mapTheme = 'day'
         map.fitBounds(bounds, { padding: camera.padding || 45, maxZoom: camera.maxZoom || 16, duration: 500 });
       }
     }
-    const followed = markerRecordsRef.current.get(String(camera.followMarkerId || ''));
-    if (camera.follow && followed) map.easeTo({
-      center: followed.target,
+    const followed = visible.find(m => String(m.id) === String(camera.followMarkerId));
+    if (camera.follow && followed) routeFitKeyRef.current = camera.fitKey;
+    const followKey = camera.follow && followed ? [followed.id, ...lngLat(followed.coordinate), camera.bearing, camera.zoom, camera.pitch].join('|') : null;
+    if (followKey && lastFollow.current !== followKey) map.easeTo({
+      center: lngLat(followed.coordinate),
       zoom: Math.max(camera.zoom || 17, map.getZoom()),
       bearing: Number(camera.bearing || 0),
-      pitch: map.getPitch() || Number(camera.pitch || 0),
+      pitch: camera.pitch ?? map.getPitch(),
       duration: 250,
-      essential: true,
+      essential: false,
     });
+    lastFollow.current = followKey;
   }, [camera.bearing, camera.fitKey, camera.fitMode, camera.follow, camera.followMarkerId, camera.maxZoom, camera.padding, camera.pitch, camera.zoom, markers, ready]);
+
+  useEffect(() => {
+    if (ready && camera.pitch != null) mapRef.current?.easeTo({ pitch: camera.pitch || 0, duration: 240 });
+  }, [ready, camera.pitch, camera.fitMode]);
 
   return <View style={[{ width: '100%', overflow: 'hidden' }, style]}>
     <div ref={containerRef} role="region" tabIndex={0} aria-label="Mapa abierto interactivo de Coffee Fly. Usa los controles para acercar, alejar y orientar." style={{ width: '100%', height: '100%', background: '#e8efe9' }} />
+    {ready && loadedMapRef.current && markers.some(m => m.kind === 'vehicle') && <CapaVehiculos map={loadedMapRef.current} markers={markers} onSelect={onVehicleSelect} onError={setError} />}
     {error ? <Text accessibilityLiveRegion="polite" style={{ position: 'absolute', left: 12, bottom: 12, color: '#a02b1f', backgroundColor: '#fff', padding: 6 }}>{error}</Text> : null}
     {fatalError ? <View style={{ position: 'absolute', inset: 0, backgroundColor: '#e8efe9', alignItems: 'center', justifyContent: 'center', padding: 16 }}>
       {fallback || <Text style={{ color: '#526451', textAlign: 'center' }}>Mapa sin conexión. Las coordenadas GPS continúan disponibles.</Text>}

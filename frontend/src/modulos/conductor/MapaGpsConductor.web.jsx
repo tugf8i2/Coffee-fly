@@ -4,6 +4,7 @@ import MapaAbierto from '../../componentes/mapas/MapaAbierto';
 import RoutePreview from '../../componentes/mapas/VistaPreviaRuta';
 
 export default function MapaGpsConductor({
+  plate,
   controlsRef,
   route = [],
   destination,
@@ -50,10 +51,11 @@ export default function MapaGpsConductor({
       routeColor="#0878ff"
       routeWidth={13}
       markers={[
-        anchorRef.current
+        vehicle
           ? {
               id: 'navigation-anchor',
-              kind: 'vehicle-location',
+              kind: 'vehicle',
+              title: plate || 'Mi vehículo',
               coordinate: anchorRef.current,
               heading,
               color: '#0878ff',
@@ -92,14 +94,6 @@ export default function MapaGpsConductor({
     {offline ? <Text style={{ position: 'absolute', left: 12, right: 12, bottom: 12, color: '#153b62', backgroundColor: '#fffffff0', padding: 7, borderRadius: 8, textAlign: 'center' }}>
       Sin Internet: se muestran las calles descargadas para la ruta o abiertas previamente.
     </Text> : null}
-    <View pointerEvents="none" accessibilityLabel={vehicle ? 'Indicador fijo del rumbo del conductor' : 'Indicador de rumbo, esperando GPS'} style={{ position: 'absolute', top: 0, right: 0, bottom: 0, left: 0, alignItems: 'center', justifyContent: 'center' }}>
-      <View style={{ width: 64, height: 64, borderRadius: 32, backgroundColor: '#ffffffed', borderWidth: 3, borderColor: '#0878ff', alignItems: 'center', justifyContent: 'center', elevation: 7, shadowColor: '#000', shadowOpacity: 0.35, shadowRadius: 7 }}>
-        <Text style={{ fontSize: 39, lineHeight: 47, color: '#0878ff' }}>▲</Text>
-      </View>
-      <Text style={{ color: '#153b62', backgroundColor: '#fffffff0', borderRadius: 8, overflow: 'hidden', paddingHorizontal: 7, paddingVertical: 2, fontWeight: '700', marginTop: 4 }}>
-        {vehicle ? (follow ? 'Mi posición y rumbo' : 'Rumbo · mapa desplazado') : 'Esperando GPS'}
-      </Text>
-    </View>
     </View>
   );
 }
