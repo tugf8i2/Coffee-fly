@@ -6,6 +6,7 @@ import { obtenerEstadoMapaSinConexion } from '../../servicios/mapaSinConexion';
 import { navigationCameraLayout } from './presentacionGps';
 
 export default function MapaGpsConductor({
+  plate,
   controlsRef,
   route = [],
   completedRoute = [],
@@ -96,7 +97,7 @@ export default function MapaGpsConductor({
               size: 68,
               coordinate: vehicle,
               heading,
-              title: 'Conductor',
+              title: plate || 'Mi vehículo',
               color: '#0878ff',
             }
           : null,

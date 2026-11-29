@@ -8,6 +8,8 @@ from app.core.auth import require_roles
 from app.core.database import get_db
 from app.core.observability import process_metrics
 from app.models.carga_models import Carga
+from app.models.cooperativa_models import Cooperativa
+from app.models.ruta_models import Ruta
 from app.models.entrega_models import Entrega
 from app.models.seguimiento_ubicacion_models import SeguimientoUbicacion
 from app.models.solicitud_models import Solicitud
@@ -65,6 +67,8 @@ def resumen_operacional(
     rows = db.query(
         Entrega,
         Vehiculo,
+        Ruta.nombre_ruta,
+        Cooperativa.nombre,
         latest.c.ultima_ubicacion,
         latest.c.latitud,
         latest.c.longitud,
@@ -77,6 +81,10 @@ def resumen_operacional(
         Viaje, Entrega.viaje_id == Viaje.id_viaje
     ).join(Carga, Solicitud.carga_id == Carga.id_carga).join(
         Vehiculo, Carga.vehiculo_id == Vehiculo.id_vehiculo
+    ).outerjoin(
+        Ruta, Carga.ruta_id == Ruta.id_ruta
+    ).outerjoin(
+        Cooperativa, func.coalesce(Viaje.cooperativa_id, Carga.cooperativa_id) == Cooperativa.id_cooperativa
     ).outerjoin(
         latest,
         and_(
@@ -100,6 +108,8 @@ def resumen_operacional(
     for (
         delivery,
         vehicle,
+        route_name,
+        destination,
         last_location,
         latitude,
         longitude,
@@ -115,6 +125,9 @@ def resumen_operacional(
             "entrega_id": delivery.id_entrega,
             "vehiculo_id": vehicle.id_vehiculo,
             "placa": vehicle.placa,
+            "ruta": route_name,
+            "destino": destination,
+            "estado_entrega": delivery.estado_entrega,
             "estado_gps": state,
             "ultima_ubicacion": last_location,
             "segundos_sin_actualizar": age_seconds,
@@ -126,6 +139,7 @@ def resumen_operacional(
         })
     return {
         "generado_en": now,
+        "umbral_gps_segundos": GPS_STALE_AFTER_SECONDS,
         "vehiculos_en_camino": len(vehicles),
         "vehiculos_actualizados": sum(item["estado_gps"] == "actualizado" for item in vehicles),
         "vehiculos_desactualizados": sum(item["estado_gps"] == "desactualizado" for item in vehicles),

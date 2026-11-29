@@ -6,7 +6,7 @@ import { Alert, ScrollView, Text, TouchableOpacity, View } from 'react-native';
 import * as Location from 'expo-location';
 import * as Speech from 'expo-speech';
 
-import MapaAbierto from '../../componentes/mapas/MapaAbierto.native';
+import MapaViaje from '../../componentes/mapas/MapaViaje';
 import RoutePreview from '../../componentes/mapas/VistaPreviaRuta';
 import DriverEventReporter from '../../componentes/entregas/ReportadorNovedadConductor';
 import { API_BASE_URL, fetchApi } from '../../configuracion';
@@ -58,7 +58,7 @@ const voiceProgressKey = (userId, tripId, deliveryId, stage) => (
   `coffee-fly:voice-progress:${userId || 'driver'}:${tripId || 'trip'}:${deliveryId || 'delivery'}:${stage || 'stage'}`
 );
 
-export default function SeguimientoVehiculo({ go, token, user, connectionStatus, onDriverRoute, onDriverAction, navigationVisible = true, darkMode = false }) {
+export default function SeguimientoVehiculo({ go, token, user, connectionStatus, onDriverRoute, onDriverAction, requestedDelivery, navigationVisible = true, darkMode = false }) {
   const gpsControlsRef = useRef(null);
   const [delivery, setDelivery] = useState(null);
   const [activeDeliveries, setActiveDeliveries] = useState([]);
@@ -96,7 +96,7 @@ export default function SeguimientoVehiculo({ go, token, user, connectionStatus,
   const arrivedTargetRef = useRef(null);
   const completionRef = useRef(false);
   const serverTripLoadedRef = useRef(false);
-  const deliveryRef = useRef(null);
+  const deliveryRef = useRef(requestedDelivery || null);
   const trackingRequestsRef = useRef(null);
   const routeRequestsRef = useRef(null);
   if (!trackingRequestsRef.current) trackingRequestsRef.current = createLatestRequestController();
@@ -123,6 +123,7 @@ export default function SeguimientoVehiculo({ go, token, user, connectionStatus,
 
   const selectDelivery = useCallback((id) => {
     if (deliveryRef.current !== id) {
+      setTracking(null);
       routeRequestsRef.current.invalidate();
       setRoute(null);
       setRouteFitRequest(0);
@@ -247,6 +248,15 @@ export default function SeguimientoVehiculo({ go, token, user, connectionStatus,
         setMessage('No hay vehículos en camino actualmente.', 'info');
         return;
       }
+      if (requestedDelivery && deliveryRef.current === requestedDelivery &&
+          !data.items.some(item => item.id_entrega === requestedDelivery)) {
+        const detail = await loadTracking(requestedDelivery);
+        if (detail?.estado_entrega === 'en camino') {
+          setActiveDeliveries([{ id_entrega: requestedDelivery, vehiculo_placa: detail.vehiculo_placa }, ...data.items]);
+          selectDelivery(requestedDelivery);
+          return;
+        }
+      }
       setActiveDeliveries(data.items);
       const selected = data.items.find((item) => item.id_entrega === deliveryRef.current) || data.items[0];
       selectDelivery(selected.id_entrega);
@@ -256,9 +266,9 @@ export default function SeguimientoVehiculo({ go, token, user, connectionStatus,
       const offline = role === 'conductor' && connectionStatus !== 'online';
       setMessage(offline ? 'Sin conexión: seguimos usando los datos del viaje guardados en este dispositivo.' : error.message, offline ? 'warning' : 'error');
     }
-  }, [connectionStatus, loadTracking, refreshGpsState, role, selectDelivery, token]);
+  }, [connectionStatus, loadTracking, refreshGpsState, requestedDelivery, role, selectDelivery, token]);
 
-  usePolling(load, 30000);
+  usePolling(load, 30000, navigationVisible || (role === 'conductor' && !activeTrip));
 
   useEffect(() => () => {
     trackingRequestsRef.current.invalidate();
@@ -266,7 +276,7 @@ export default function SeguimientoVehiculo({ go, token, user, connectionStatus,
   }, []);
 
   useEffect(() => {
-    if (!delivery || !token) return undefined;
+    if (!delivery || !token || !navigationVisible) return undefined;
     return connectTrackingSocket({
       deliveryId: delivery,
       token,
@@ -275,7 +285,7 @@ export default function SeguimientoVehiculo({ go, token, user, connectionStatus,
       },
       onStatus: setRealtimeState,
     });
-  }, [delivery, token]);
+  }, [delivery, token, navigationVisible]);
 
   useEffect(() => () => { Speech.stop(); }, []);
 
@@ -787,7 +797,7 @@ export default function SeguimientoVehiculo({ go, token, user, connectionStatus,
     onRepeat={() => currentInstruction && speak(currentInstruction.texto)}
     onTheme={() => setMapTheme((current) => current === 'dark' ? 'day' : 'dark')} mapTheme={mapTheme}
     offline={connectionStatus !== 'online'}
-    map={<MapaGpsConductor controlsRef={gpsControlsRef} route={displayedRoute} completedRoute={completedRoute} destination={destination} vehicle={vehicle} heading={vehicleHeading} deliveryId={`${delivery}:${tracking.etapa_viaje}`} mapTheme={mapTheme} offline={connectionStatus !== 'online'}/>}
+    map={<MapaGpsConductor plate={tracking.vehiculo_placa} controlsRef={gpsControlsRef} route={displayedRoute} completedRoute={completedRoute} destination={destination} vehicle={vehicle} heading={vehicleHeading} deliveryId={`${delivery}:${tracking.etapa_viaje}`} mapTheme={mapTheme} offline={connectionStatus !== 'online'}/>}
     onAction={onDriverAction} onExit={() => go('dashboard')}
     onSelectStop={(id)=>{selectDelivery(id);loadTracking(id).catch((error)=>setMessage(error.message));}}
     onFinish={tracking.etapa_viaje === 'hacia_cooperativa' ? completeTrip : confirmPickup}
@@ -868,21 +878,18 @@ export default function SeguimientoVehiculo({ go, token, user, connectionStatus,
       {tracking ? (
         <>
           <>
-            <View style={[styles.mapPanel, styles.mapPanelCompact]}>
-              <MapaAbierto
-                style={styles.mapCanvas}
+              <MapaViaje key={delivery} position={remotePosition}
+                destinationName={tracking.destino} routeName={tracking.ruta}
+                mapTheme={mapTheme}
                 route={displayedRoute}
                 markers={[
-                  vehicle ? { id: 'vehicle', kind: 'vehicle', coordinate: vehicle, heading: vehicleHeading, title: tracking.vehiculo_placa, description: `Ubicación GPS ${vehicle.latitude.toFixed(6)}, ${vehicle.longitude.toFixed(6)}` } : null,
+                  vehicle ? { id: 'vehicle', kind: 'vehicle', coordinate: vehicle, heading: vehicleHeading, stale: remotePosition.stale || remotePosition.degraded, title: tracking.vehiculo_placa, description: `Ubicación GPS ${vehicle.latitude.toFixed(6)}, ${vehicle.longitude.toFixed(6)}` } : null,
                   pickup ? { id: 'pickup', coordinate: pickup, color: tracking.carga_recogida_en ? '#757575' : '#b42318', title: 'Finca del caficultor', description: tracking.recoleccion || 'Punto de recolección' } : null,
                   cooperative ? { id: 'cooperative', coordinate: cooperative, color: '#2e7d32', title: tracking.cooperativa_nombre || 'Cooperativa', description: tracking.cooperativa_destino || 'Destino final' } : null,
                 ].filter(Boolean)}
-                camera={{ fitMode: 'route', fitKey: `${delivery}:${tracking.etapa_viaje}`, maxZoom: 17, padding: 45 }}
+                fitKey={`${delivery}:${tracking.etapa_viaje}`}
                 fallback={<RoutePreview route={displayedRoute} vehicle={vehicle} destination={destination} />}
               />
-            </View>
-            <Text style={styles.muted}>Ubicación GPS del conductor y recorrido sobre OpenStreetMap. Las coordenadas se actualizan mediante el canal en vivo.</Text>
-            <Text accessibilityLiveRegion="polite" style={styles.muted}>{remotePosition.status}</Text>
           </>
           <View style={styles.fullCard}>
             <Text style={styles.cardTitle}>{tracking.vehiculo_placa} · {tracking.estado_entrega}</Text>
@@ -890,6 +897,7 @@ export default function SeguimientoVehiculo({ go, token, user, connectionStatus,
               <FotoConductor foto={tracking.conductor_foto_perfil} nombre={tracking.conductor_nombre} />
               <Text>Conductor asignado: {tracking.conductor_nombre}</Text>
             </View> : null}
+            <Text>Ruta: {tracking.ruta || 'Recolección'} · {tracking.cooperativa_nombre || tracking.destino || 'Destino pendiente'}</Text>
             <Text>Estado de ubicación: {role === 'conductor' ? locationFreshness : remotePosition.status}</Text>
             <Text>Distancia recorrida: {((tracking.distancia_recorrida_m || 0) / 1000).toFixed(2)} km</Text>
             {tracking.destino ? <Text>Destino actual: {tracking.destino}</Text> : null}

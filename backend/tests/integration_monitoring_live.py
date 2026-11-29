@@ -25,6 +25,8 @@ def main():
             driver.raise_for_status()
             driver_headers = {"Authorization": f"Bearer {driver.json()['access_token']}"}
 
+            forbidden = client.get("/monitoreo/resumen", headers=driver_headers)
+            assert forbidden.status_code == 403
             initial = client.get("/monitoreo/resumen", headers=coordinator_headers)
             initial.raise_for_status()
             initial_vehicle = next(
@@ -59,6 +61,9 @@ def main():
                 item for item in payload["vehiculos"]
                 if item["entrega_id"] == str(data["delivery_id"])
             )
+            assert vehicle["destino"] == f"Coop {data['suffix']}"
+            assert vehicle["ruta"] is None
+            assert vehicle["estado_entrega"] == "en camino"
             assert vehicle["estado_gps"] == "actualizado"
             assert vehicle["latitud"] == valid["latitud"]
             assert vehicle["longitud"] == valid["longitud"]

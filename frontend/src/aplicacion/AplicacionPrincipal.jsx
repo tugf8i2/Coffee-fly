@@ -95,7 +95,9 @@ export default function AplicacionPrincipal() {
   const [syncStatus, setSyncStatus] = useState('idle');
   const [restoring, setRestoring] = useState(true);
   const [darkMode, setDarkMode] = useState(false);
-  const goToScreen = (target, replace = false) => {
+  const [requestedDelivery, setRequestedDelivery] = useState(null);
+  const goToScreen = (target, replace = false, deliveryId = null) => {
+    setRequestedDelivery(target === 'tracking' ? deliveryId : null);
     if (Platform.OS === 'web' && typeof window !== 'undefined') {
       const state = { ...(window.history.state || {}), coffeeFlyScreen: target };
       if (replace) window.history.replaceState(state, '', window.location.href);
@@ -290,7 +292,7 @@ export default function AplicacionPrincipal() {
     request: <SolicitarRecoleccion {...common} />,
     farmLocation: <UbicacionFinca {...common} />,
     farmerDashboard: <MiActividad {...common} />,
-    tracking: <SeguimientoVehiculo {...common} />,
+    tracking: <SeguimientoVehiculo requestedDelivery={requestedDelivery} {...common} />,
     users: <UserManagement {...common} />,
     cooperatives: <CooperativeManagement {...common} />,
     vehicles: <VehicleManagement {...common} />,

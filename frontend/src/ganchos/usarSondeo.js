@@ -1,11 +1,12 @@
 import { useEffect, useRef } from 'react';
 import { AppState } from 'react-native';
 
-export default function usePolling(task, intervalMs) {
+export default function usePolling(task, intervalMs, enabled = true) {
   const taskRef = useRef(task);
   taskRef.current = task;
 
   useEffect(() => {
+    if (!enabled) return undefined;
     let active = true;
     let timer = null;
     let running = false;
@@ -45,5 +46,5 @@ export default function usePolling(task, intervalMs) {
       if (typeof window !== 'undefined') window.removeEventListener('coffee-fly:app-state', updateActivity);
       if (typeof document !== 'undefined') document.removeEventListener('visibilitychange', updateActivity);
     };
-  }, [intervalMs]);
+  }, [intervalMs, enabled]);
 }

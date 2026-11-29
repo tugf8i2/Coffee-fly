@@ -97,6 +97,7 @@ export default function MiActividad({ go, token }) {
       <FotoConductor foto={request.conductor_foto_perfil} nombre={request.conductor_nombre} />
       <Text>Conductor asignado: {request.conductor_nombre}</Text>
     </View> : null}
+    {request.entrega_id && request.estado_solicitud === 'en camino' && <TouchableOpacity accessibilityRole="button" style={styles.primary} onPress={() => go('tracking', false, request.entrega_id)}><Text style={styles.primaryText}>Seguir mi vehículo</Text></TouchableOpacity>}
     {request.observacion ? <Text>{request.observacion}</Text> : null}
     {request.estado_solicitud === 'pendiente' ? <TouchableOpacity
       accessibilityRole="button"

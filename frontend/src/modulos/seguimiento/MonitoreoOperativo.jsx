@@ -14,7 +14,7 @@ const labels = {
   sin_ubicacion: 'Sin ubicación GPS',
 };
 
-export default function MonitoreoOperativo({ go, token, user }) {
+export default function MonitoreoOperativo({ go, token, user, darkMode }) {
   const styles = Platform.OS === 'web' && user?.rol === 'coordinador' ? {...defaultStyles, ...coordinatorModuleStyles} : defaultStyles;
   const [summary, setSummary] = useState(null);
   const [error, setError] = useState('');
@@ -42,15 +42,14 @@ export default function MonitoreoOperativo({ go, token, user }) {
   const counters = summary?.metricas_proceso?.contadores || {};
   return <ScrollView contentContainerStyle={styles.page}>
     <Text style={styles.title}>Monitoreo operativo</Text>
-    <Text style={styles.muted}>Mapa general y estado GPS de las entregas en camino. Se actualiza cada 5 segundos; el detalle usa canal en vivo.</Text>
+    <Text style={styles.muted}>Flota en camino · actualización cada 5 segundos</Text>
     {loading && !summary ? <Text style={styles.muted}>Consultando…</Text> : null}
     {error ? <FeedbackMessage type="error">{error}</FeedbackMessage> : null}
     {summary ? <>
-      <View style={styles.grid}><View style={styles.metric}><Text style={styles.metricLabel}>Vehículos en camino</Text><Text style={styles.metricValue}>{summary.vehiculos_en_camino}</Text></View>
-      <View style={styles.metric}><Text style={styles.metricLabel}>GPS actualizado</Text><Text style={styles.metricValue}>{summary.vehiculos_actualizados}</Text></View>
-      <View style={styles.metric}><Text style={styles.metricLabel}>GPS atrasado o ausente</Text><Text style={styles.metricValue}>{summary.vehiculos_desactualizados + summary.vehiculos_sin_ubicacion}</Text></View></View>
-      <Text style={styles.section}>Mapa de flota</Text>
-      <View style={styles.mapPanel}><FleetMap vehicles={summary.vehiculos} /></View>
+      <View style={styles.mapPanel}><FleetMap vehicles={summary.vehiculos} staleAfterSeconds={summary.umbral_gps_segundos} mapTheme={darkMode ? 'dark' : 'day'} onDetail={id => go('tracking', false, id)} /></View>
+      <View style={styles.grid}><View style={[styles.metric, darkMode && { backgroundColor: '#203c30' }]}><Text style={styles.metricLabel}>Vehículos en camino</Text><Text style={styles.metricValue}>{summary.vehiculos_en_camino}</Text></View>
+      <View style={[styles.metric, darkMode && { backgroundColor: '#203c30' }]}><Text style={styles.metricLabel}>GPS actualizado</Text><Text style={styles.metricValue}>{summary.vehiculos_actualizados}</Text></View>
+      <View style={[styles.metric, darkMode && { backgroundColor: '#203c30' }]}><Text style={styles.metricLabel}>GPS atrasado o ausente</Text><Text style={styles.metricValue}>{summary.vehiculos_desactualizados + summary.vehiculos_sin_ubicacion}</Text></View></View>
       <Text style={styles.section}>Vehículos</Text>
       {summary.vehiculos.length === 0 ? <Text style={styles.muted}>No hay entregas en camino.</Text> : <View style={styles.grid}>{summary.vehiculos.map((vehicle) => <View key={vehicle.entrega_id} style={styles.card}>
         <Text style={styles.cardTitle}>{vehicle.placa}</Text>
