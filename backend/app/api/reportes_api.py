@@ -1,6 +1,6 @@
 from collections import defaultdict
 from datetime import date, datetime, time, timedelta
-from app.services.exportacion_reportes import crear_excel, crear_pdf
+from app.services.exportacion_reportes import ExportadorExcel, ExportadorPdf
 
 from fastapi import APIRouter, Depends, HTTPException
 from fastapi.responses import Response
@@ -20,11 +20,19 @@ from app.models.vehiculo_models import Vehiculo
 router = APIRouter(prefix="/reportes", tags=["Reportes"])
 
 
+def _seleccionarExportador(formato):
+    formatos = {"pdf": ExportadorPdf, "excel": ExportadorExcel}
+    try:
+        clase = formatos[formato]
+    except KeyError:
+        raise HTTPException(status_code=400, detail="El formato debe ser 'pdf' o 'excel'") from None
+    return clase()
+
+
 @router.get('/registros/exportar')
 def exportar_registros(formato: str, db: Session = Depends(get_db),
                       _registrador: Usuario = Depends(require_roles('registrador'))):
-    if formato not in ('pdf', 'excel'):
-        raise HTTPException(status_code=400, detail="El formato debe ser 'pdf' o 'excel'")
+    exportador = _seleccionarExportador(formato)
     roles = dict(db.query(Usuario.rol_id, func.count(Usuario.id_usuario)).filter(
         Usuario.eliminado_en.is_(None)
     ).group_by(Usuario.rol_id).all())
@@ -36,11 +44,9 @@ def exportar_registros(formato: str, db: Session = Depends(get_db),
     ]
     periodo = {'desde': date.today(), 'hasta': date.today()}
     sections = [('Resumen de registros', ['Categoría', 'Cantidad'], filas)]
-    nota = 'Registros existentes al momento de la consulta. No representa altas del día.'
-    content = crear_pdf(periodo, sections, nota) if formato == 'pdf' else crear_excel(periodo, sections, nota)
-    extension = 'pdf' if formato == 'pdf' else 'xlsx'
-    media = 'application/pdf' if formato == 'pdf' else 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet'
-    return Response(content, media_type=media, headers={'Content-Disposition': f'attachment; filename="CoffeeFly_registros_{date.today()}.{extension}"'})
+    exportador.nota = 'Registros existentes al momento de la consulta. No representa altas del día.'
+    return Response(exportador.generar(periodo, sections), media_type=exportador.tipoMime,
+                    headers={'Content-Disposition': f'attachment; filename="CoffeeFly_registros_{date.today()}.{exportador.extension}"'})
 
 
 def _periodo(fecha_desde: date | None, fecha_hasta: date | None):
@@ -124,16 +130,10 @@ def exportar_reporte(
     db: Session = Depends(get_db),
     _coordinador: Usuario = Depends(require_roles("coordinador")),
 ):
+    exportador = _seleccionarExportador(formato)
     datos = _datos_reporte(db, fecha_desde, fecha_hasta)
     nombre = f"reporte_operaciones_{datetime.now().strftime('%Y-%m-%d')}"
-    if formato == "excel":
-        contenido = crear_excel(datos['periodo'], _filas(datos))
-        media, extension = "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet", "xlsx"
-    elif formato == "pdf":
-        contenido = crear_pdf(datos['periodo'], _filas(datos))
-        media, extension = "application/pdf", "pdf"
-    else:
-        raise HTTPException(status_code=400, detail="El formato debe ser 'pdf' o 'excel'")
+    contenido = exportador.generar(datos['periodo'], _filas(datos))
     if len(contenido) > 5 * 1024 * 1024:
         raise HTTPException(status_code=413, detail="El archivo supera el límite de 5 MB")
-    return Response(contenido, media_type=media, headers={"Content-Disposition": f'attachment; filename="{nombre}.{extension}"'})
+    return Response(contenido, media_type=exportador.tipoMime, headers={"Content-Disposition": f'attachment; filename="{nombre}.{exportador.extension}"'})

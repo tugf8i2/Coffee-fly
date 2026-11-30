@@ -673,3 +673,9 @@ Sí se pueden borrar cuando Metro, Pytest o una exportación no estén ejecután
 
 Esta separación evita que una pantalla decida reglas críticas, que una API
 contenga SQL disperso o que un cambio de plataforma rompa todo el front-end.
+
+## Programación orientada a objetos en la exportación de reportes
+
+Las descargas de registros y operaciones seleccionan un exportador por solicitud. La clase abstracta `ExportadorReporte` define el contrato `generar(periodo, secciones)`. Las clases `ExportadorPdf` y `ExportadorExcel` heredan ese contrato y lo implementan con el generador de su formato. Ambos endpoints invocan el mismo método y toman el tipo MIME y la extensión del exportador seleccionado. [Servicio de exportación](../backend/app/services/exportacion_reportes.py)
+
+Cada instancia encapsula su nota en el atributo privado `__nota`. La propiedad `nota` permite leerla y cambiarla con validación de tipo. Así, personalizar el encabezado de registros solo afecta esa descarga. Si el cliente solicita un formato desconocido, la API captura el error de selección y devuelve HTTP 400 antes de consultar la base. Los errores internos de generación siguen su propio manejo. [API de reportes](../backend/app/api/reportes_api.py) · [Pruebas de exportación](../backend/tests/test_report_exports.py)

@@ -1,11 +1,24 @@
 import unittest
 from io import BytesIO
 from openpyxl import load_workbook
-from app.services.exportacion_reportes import crear_excel, crear_pdf
+from app.services.exportacion_reportes import ExportadorExcel, ExportadorPdf, ExportadorReporte, crear_excel, crear_pdf
 
 
 class ReportExportTests(unittest.TestCase):
     periodo = {'desde': '2026-09-01', 'hasta': '2026-09-16'}
+
+    def test_contrato_abstracto_y_notas_por_descarga(self):
+        with self.assertRaises(TypeError):
+            ExportadorReporte("Nota")
+        excel = ExportadorExcel()
+        excel.nota = "Resumen de registros"
+        with self.assertRaises(TypeError):
+            excel.nota = None
+        secciones = [('Resumen', ['Categoría', 'Cantidad'], [])]
+        hoja = load_workbook(BytesIO(excel.generar(self.periodo, secciones))).active
+        self.assertEqual(hoja['A3'].value, "Resumen de registros")
+        self.assertEqual(ExportadorExcel().nota, "Recolecciones no canceladas")
+        self.assertTrue(ExportadorPdf().generar(self.periodo, secciones).startswith(b'%PDF'))
 
     def test_excel_preserves_numbers_and_literal_names(self):
         content = crear_excel(self.periodo, [('Café por caficultor', ['Caficultor', 'Kilogramos'], [['=Nombre', 1234.5]])])

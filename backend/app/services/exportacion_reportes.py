@@ -1,4 +1,5 @@
 """Presentación de reportes; recibe las mismas filas que la consulta JSON."""
+from abc import ABC, abstractmethod
 from io import BytesIO
 from xml.sax.saxutils import escape
 
@@ -10,7 +11,11 @@ from reportlab.lib.styles import getSampleStyleSheet, ParagraphStyle
 from reportlab.platypus import SimpleDocTemplate, Paragraph, Spacer, Table, TableStyle
 
 
-def crear_excel(periodo, secciones, nota='Recolecciones no canceladas'):
+NOTA_EXCEL = 'Recolecciones no canceladas'
+NOTA_PDF = 'Recolecciones no canceladas · Peso en kilogramos'
+
+
+def crear_excel(periodo, secciones, nota=NOTA_EXCEL):
     libro = Workbook()
     libro.remove(libro.active)
     for titulo, columnas, filas in secciones:
@@ -52,7 +57,7 @@ def crear_excel(periodo, secciones, nota='Recolecciones no canceladas'):
     return output.getvalue()
 
 
-def crear_pdf(periodo, secciones, nota='Recolecciones no canceladas · Peso en kilogramos'):
+def crear_pdf(periodo, secciones, nota=NOTA_PDF):
     output = BytesIO()
     doc = SimpleDocTemplate(output, pagesize=letter, rightMargin=40, leftMargin=40, topMargin=40, bottomMargin=44,
                             title='Coffee Fly - Reporte operativo', author='Coffee Fly')
@@ -88,3 +93,46 @@ def crear_pdf(periodo, secciones, nota='Recolecciones no canceladas · Peso en k
         canvas.restoreState()
     doc.build(story, onFirstPage=footer, onLaterPages=footer)
     return output.getvalue()
+
+
+class ExportadorReporte(ABC):
+    """Configuración de una descarga individual de reportes."""
+
+    def __init__(self, nota: str):
+        self.nota = nota
+
+    @property
+    def nota(self) -> str:
+        return self.__nota
+
+    @nota.setter
+    def nota(self, valor: str):
+        if not isinstance(valor, str):
+            raise TypeError("La nota del reporte debe ser texto")
+        self.__nota = valor
+
+    @abstractmethod
+    def generar(self, periodo, secciones) -> bytes:
+        """Genera el documento descargable con la nota de esta solicitud."""
+
+
+class ExportadorExcel(ExportadorReporte):
+    extension = "xlsx"
+    tipoMime = "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet"
+
+    def __init__(self):
+        super().__init__(NOTA_EXCEL)
+
+    def generar(self, periodo, secciones) -> bytes:
+        return crear_excel(periodo, secciones, self.nota)
+
+
+class ExportadorPdf(ExportadorReporte):
+    extension = "pdf"
+    tipoMime = "application/pdf"
+
+    def __init__(self):
+        super().__init__(NOTA_PDF)
+
+    def generar(self, periodo, secciones) -> bytes:
+        return crear_pdf(periodo, secciones, self.nota)
