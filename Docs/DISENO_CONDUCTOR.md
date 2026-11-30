@@ -13,7 +13,7 @@ Diseño integrado en web y Android/iOS a partir de la referencia proporcionada: 
 - Offline: informa si hay una ruta guardada y las capacidades reales. No simula descargas de mapas regionales.
 - Perfil: información real, estadísticas y últimos 100 viajes completados/cancelados. `/viajes/mi-historial` solo devuelve el historial del perfil de conductor autenticado; no admite elegir otro conductor.
 
-La descarga regional de mapas, el recálculo offline, los adjuntos fotográficos y la consulta documental siguen pendientes de infraestructura/API. Se indican explícitamente en la interfaz. Los mapas mantienen la atribución legal del proveedor y sus datos reales; no son una imagen estática de la plantilla.
+Las novedades admiten hasta cuatro fotos y pueden quedar en cola sin conexión. CP-013 mantiene abierta la comprobación de la notificación entre dos dispositivos durante la ruta. El paquete regional MBTiles requiere validación en móvil y el recálculo totalmente offline requiere un motor y un grafo locales. Los mapas mantienen la atribución legal del proveedor y sus datos reales; no son una imagen estática de la plantilla.
 
 ## Verificación
 

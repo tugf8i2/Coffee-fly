@@ -1,15 +1,24 @@
-# Documentación técnica
+# Documentación de Coffee Fly
 
-| Documento | Para qué sirve |
+Revisión del 30 de noviembre de 2026. Consulte el estado de aceptación para saber qué se probó, en qué entorno y qué falta por validar. [Estado de las pruebas](ESTADO_DE_PRUEBAS.md) · [Control de cambios de requisitos](CONTROL_DE_CAMBIOS.md) · [Expediente del proyecto en Drive](https://drive.google.com/drive/folders/1NYiT9gOA8Bu41cpsM6EQluAtD7MNLe5E)
+
+| Área | Referencias |
 | --- | --- |
-| [PLAN_DE_RESPALDO_COFFEE_FLY.docx](../Plan_de_Respaldo_Coffee_Fly.docx) | Plan operativo de respaldo y recuperación; incluye los comandos de copia y verificación local. |
-| [SEGURIDAD_Y_OPERACION.md](SEGURIDAD_Y_OPERACION.md) | Controles actuales, variables de producción y respuesta a incidentes. |
-| [HOSTLESS_DEPLOYMENT.md](HOSTLESS_DEPLOYMENT.md) | Despliegue y verificación en Hostless. |
-| [DOCUMENTACION-BACKEND-FRONTEND.md](DOCUMENTACION-BACKEND-FRONTEND.md) | Arquitectura, módulos y flujos de la aplicación. |
-| [MISION_LLAMADAS_LIVEKIT.md](MISION_LLAMADAS_LIVEKIT.md) | Estado y pruebas pendientes de llamadas. |
-| [GPS_TRACKING.md](GPS_TRACKING.md) | Seguimiento GPS y tiempo real. |
-| [NAVIGATION_ARCHITECTURE.md](NAVIGATION_ARCHITECTURE.md) | Navegación y cálculo de rutas. |
-| [PRUEBAS-FISICAS-GPS.md](PRUEBAS-FISICAS-GPS.md) | Pruebas en dispositivos y redes reales. |
+| Desarrollo | [Arquitectura y API](DOCUMENTACION-BACKEND-FRONTEND.md) · [Frontend](../frontend/README.md) · [Módulos](DOCUMENTACION-COMPLETA-FRONTEND-SRC.md) · [Componentes](DOCUMENTACION-COMPONENTES-FRONTEND.md) |
+| Flujos operativos | [Coordinador](DISENO_COORDINADOR.md) · [Conductor](DISENO_CONDUCTOR.md) · [Vehículos, pesos y licencias](VEHICULOS_PESOS_LICENCIAS.md) · [Llamadas](MISION_LLAMADAS_LIVEKIT.md) |
+| GPS y navegación | [Seguimiento por rol](GPS_TRACKING.md) · [Navegación](NAVIGATION_ARCHITECTURE.md) · [Guía del conductor](DISENO_GPS_CONDUCTOR.md) · [Rutas](ROUTING_ENGINE.md) · [Modo offline](NAVIGATION_OFFLINE.md) |
+| Verificación | [Pruebas de navegación](NAVIGATION_TESTING.md) · [Protocolo físico GPS](PRUEBAS-FISICAS-GPS.md) · [Auditoría GPS](AUDITORIA-GPS-ARQUITECTURA.md) |
+| Operación | [Hostless y memoria](HOSTLESS_DEPLOYMENT.md) · [Seguridad](SEGURIDAD_Y_OPERACION.md) · [Plan de respaldo](../documentacion_coffeefly/Plan_de_Respaldo_Coffee_Fly.docx) · [Vista previa local](../scripts/local-preview/README.md) |
+| Infraestructura cartográfica | [OSRM](../infra/osrm/README.md) · [Valhalla](../infra/valhalla/README.md) · [Servidor de teselas](../infra/tiles/README.md) |
+| Diseño y antecedentes | [Cambios de diseño](GUIA_CAMBIOS_DISENO.md) · [Modo oscuro](AUDITORIA_MODO_OSCURO.md) · [Bitácora de sesiones](MISION_ACTIVA.md) · [Entregables de formación y manuales](../documentacion_coffeefly/) |
+| Datos | [Modelos vigentes](../backend/app/models/) · [Migraciones](../backend/migrations/) · [Diccionario preliminar](Diccionario%20de%20Datos%20Preliminar.docx) · [Diagrama relacional original](ER-Coffee%20Fly.pdf) |
 
-Los documentos de auditoría, diseño y compatibilidad que conservan contexto
-histórico permanecen en esta carpeta. Este índice apunta a las guías vigentes.
+## Skills del repositorio
+
+| Trabajo | Procedimiento |
+| --- | --- |
+| Modificar una pantalla, un rol o su navegación | [Frontend Expo](../.agents/skills/frontend-expo/SKILL.md) |
+| Modificar endpoints, permisos o persistencia | [Backend FastAPI](../.agents/skills/backend-fastapi/SKILL.md) |
+| Mantener mapas y medir consultas de flota | [Rastreo por rol](../.agents/skills/rastreo-por-rol/SKILL.md) · [Rendimiento del mapa](../.agents/skills/rendimiento-del-mapa/SKILL.md) |
+| Verificar un requisito y registrar su cierre | [Pruebas y evidencia](../.agents/skills/pruebas-y-evidencia/SKILL.md) |
+| Actualizar documentación y publicar una revisión | [Actualización y publicación](../.agents/skills/actualizacion-y-publicacion/SKILL.md) |

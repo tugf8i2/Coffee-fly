@@ -1,5 +1,7 @@
 # Misión activa de Coffee Fly
 
+**Bitácora histórica.** Las entradas siguientes conservan el resultado de cada sesión. Para el estado vigente de GPS, llamadas y regresiones, consulte el registro de cierre del 30 de noviembre. [Estado de las pruebas](ESTADO_DE_PRUEBAS.md)
+
 Estado al 18 de octubre de 2026 (hora de Colombia).
 
 ## Resultado que debe aprobar el usuario antes de publicar

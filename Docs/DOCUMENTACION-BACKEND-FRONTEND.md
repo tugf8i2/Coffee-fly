@@ -198,6 +198,7 @@ el total y no confía únicamente en el valor presentado por el cliente.
 | `GET /entregas/vehiculos-disponibles` | Coordinador | Capacidad total, ocupada y disponible. |
 | `GET /entregas/conductores-disponibles` | Coordinador | Conductores que pueden tomar viaje. |
 | `GET /entregas/cooperativas-disponibles` | Coordinador | Posibles destinos finales. |
+| `POST /viajes/` | Coordinador | Confirma el viaje con las cargas seleccionadas, el vehículo, el conductor y la cooperativa. |
 | `POST /entregas/{id}/asignar-vehiculo` | Coordinador | Asigna vehículo, conductor y cooperativa en transacción. |
 | `GET /entregas/historial-asignaciones` | Coordinador | Auditoría de quién asignó cada recurso. |
 | `GET /entregas/mis-asignadas` | Conductor | Viajes propios pendientes o activos. |

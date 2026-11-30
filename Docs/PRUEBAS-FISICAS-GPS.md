@@ -1,5 +1,7 @@
 # Acta de pruebas físicas GPS — Coffee Fly
 
+**Resultado acreditado el 28 de noviembre de 2026.** CP-005 (geocerca) y CP-010 (seguimiento y desplazamiento) están cerrados por confirmación del usuario. La matriz F-01 a F-17 define ensayos con duración, permisos y condiciones concretas. La confirmación general no desglosa esos parámetros. [Estado de las pruebas](ESTADO_DE_PRUEBAS.md)
+
 Esta acta debe completarse con un **development build/APK**, no únicamente con Expo Go. Expo Go sólo valida ubicación y sincronización mientras la aplicación permanece abierta.
 
 ## Preparar el APK de prueba

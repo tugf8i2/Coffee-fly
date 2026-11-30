@@ -12,7 +12,7 @@ conectividad limitada.
 
 **Sitio web:** [https://coffee-fly.hostless.app](https://coffee-fly.hostless.app)
 
-La documentación técnica completa está en
+Consulta el [índice del proyecto](Docs/README.md) y el [estado de los 40 casos de prueba](Docs/ESTADO_DE_PRUEBAS.md). La arquitectura está en
 [Docs/DOCUMENTACION-BACKEND-FRONTEND.md](Docs/DOCUMENTACION-BACKEND-FRONTEND.md).
 
 ## ¿Qué problema resuelve?
@@ -54,7 +54,7 @@ producción antes de abrir el servicio.
 - La guía breve de controles, límites y respuesta a incidentes está en
   [Docs/SEGURIDAD_Y_OPERACION.md](Docs/SEGURIDAD_Y_OPERACION.md).
 - El índice de documentación técnica está en [Docs/README.md](Docs/README.md).
-- Las llamadas LiveKit pendientes de prueba real están en
+- Los resultados de llamadas y las tareas operativas están en
   [Docs/MISION_LLAMADAS_LIVEKIT.md](Docs/MISION_LLAMADAS_LIVEKIT.md).
 
 ## Estructura

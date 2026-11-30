@@ -28,11 +28,15 @@ frontend/
     ├── modulos/
     │   ├── autenticacion/         Inicio y restauración de sesión
     │   ├── caficultor/            Actividad, finca y solicitudes
+    │   ├── conductor/             Viaje, navegación y novedades del conductor
+    │   ├── coordinador/           Panel operativo, flota y asignaciones
     │   ├── cooperativas/          Registro y administración de cooperativas
     │   ├── entregas/              Recolecciones, asignaciones e historiales
     │   ├── panel/                 Menús y paneles según el rol
     │   ├── reportes/              Informes del sistema
     │   ├── seguimiento/           GPS, trayectos y monitoreo
+    │   ├── seguridad/             Administración de sesiones y dispositivos
+    │   ├── soporte/               Pantallas de soporte
     │   ├── usuarios/              Registro y administración de usuarios
     │   └── vehiculos/             Vehículos, estados y asignaciones
     ├── servicios/                 Persistencia, sincronización y reglas de negocio

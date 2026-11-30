@@ -7,9 +7,9 @@ reinícialo con `npx expo start --go --clear`.
 
 La organización del código, la función de cada carpeta y las reglas para crear
 nuevos archivos están explicadas en [ESTRUCTURA_FRONTEND.md](./ESTRUCTURA_FRONTEND.md).
-La explicación detallada de los 33 componentes React está en
+La explicación detallada de los componentes React principales está en
 [DOCUMENTACION-COMPONENTES-FRONTEND.md](../Docs/DOCUMENTACION-COMPONENTES-FRONTEND.md).
-La referencia completa de los 68 archivos que forman `frontend/src` está en
+La guía de los módulos de `frontend/src` está en
 [DOCUMENTACION-COMPLETA-FRONTEND-SRC.md](../Docs/DOCUMENTACION-COMPLETA-FRONTEND-SRC.md).
 
 1. Instala **Expo Go** desde la tienda del celular.
@@ -19,15 +19,12 @@ La referencia completa de los 68 archivos que forman `frontend/src` está en
 Expo Go puede usarse para pruebas rápidas en primer plano, pero no ejecuta las
 tareas nativas de ubicación en segundo plano.
 
-El APK de desarrollo anterior permanece archivado en `artifacts/`, pero no es
-necesario para el flujo actual. Expo Go incluye el mapa compatible para las
-pruebas en primer plano.
+Para probar una instalación Android, el perfil EAS `preview` genera una APK interna y `production` genera un Android App Bundle. Ambos cargan la web publicada con el puente nativo. Consulte la configuración de cada perfil en [eas.json](eas.json).
 
 ### Mapas móviles abiertos
 
 Todos los mapas móviles y web usan MapLibre GL, OpenFreeMap y datos de
-OpenStreetMap. En móvil se ejecutan dentro de `react-native-webview` y funcionan
-en Expo Go y en un APK propio sin claves comerciales. El mapa de navegación recibe directamente el GPS local;
+OpenStreetMap. La web emplea MapLibre GL JS. La aplicación nativa puede usar MapLibre React Native cuando el módulo está instalado y dispone de una variante WebView. El mapa de navegación recibe directamente el GPS local;
 los mapas de seguimiento reciben el último punto del canal WebSocket y el mapa
 de flota muestra las coordenadas más recientes del resumen operativo.
 
@@ -41,9 +38,7 @@ La forma recomendada en este equipo es ejecutar desde la raíz:
 powershell -ExecutionPolicy Bypass -File .\scripts\start-mobile-tunnel.ps1
 ```
 
-El script inicia por defecto **Expo Go**. Si en el futuro se retoman las pruebas
-de segundo plano con el development client archivado, se puede seleccionar de
-forma explícita:
+El script inicia por defecto **Expo Go**. Para probar la ubicación en segundo plano con un cliente de desarrollo instalado, selecciónelo con este comando.
 
 ```powershell
 powershell -ExecutionPolicy Bypass -File .\scripts\start-mobile-tunnel.ps1 -ExpoClient dev-client
