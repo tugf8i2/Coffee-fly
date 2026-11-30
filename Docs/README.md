@@ -17,6 +17,7 @@ Revisión del 30 de noviembre de 2026. Consulte el estado de aceptación para sa
 
 | Trabajo | Procedimiento |
 | --- | --- |
+| Crear efectos de pixel art y exportar hojas de sprites | [PixelFX](../.agents/skills/pixelfx/SKILL.md) · [Biblioteca y herramientas de origen](https://github.com/patch-gg/pixelfx/tree/5294518ce7c72e48b6100a744596e0acf57f2826) · [Licencia MIT](../.agents/skills/pixelfx/LICENSE) |
 | Revisar la jerarquía visual, la tipografía y el espaciado de una pantalla | [Unslop](../.agents/skills/unslop/SKILL.md), de Damir Sokolovsky · [Versión de origen](https://github.com/heydamir/unslop/tree/620163eedb3529d9cd23a3994ed8d287d06f760d) · [Licencia CC BY 4.0](../.agents/skills/unslop/LICENSE) |
 | Modificar una pantalla, un rol o su navegación | [Frontend Expo](../.agents/skills/frontend-expo/SKILL.md) |
 | Modificar endpoints, permisos o persistencia | [Backend FastAPI](../.agents/skills/backend-fastapi/SKILL.md) |
