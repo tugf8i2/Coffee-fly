@@ -6,7 +6,7 @@ import * as FileSystem from 'expo-file-system/legacy';
 import * as Sharing from 'expo-sharing';
 import { API_BASE_URL, fetchApi } from '../../configuracion';
 import { weight } from '../../servicios/presentacionCarga';
-import { fechaLocal, validarPeriodo, queryPeriodo } from '../../servicios/periodoReporte';
+import { fechaLocal, ultimosDias, validarPeriodo, queryPeriodo } from '../../servicios/periodoReporte';
 import { styles as defaultStyles } from './Reportes.styles';
 import { coordinatorModuleStyles } from '../coordinador/Coordinador.styles';
 import GraficosCoordinador from '../coordinador/GraficosCoordinador';
@@ -77,16 +77,29 @@ export default function Reportes({ token, user }) {
     <Text style={styles.muted}>Consulta hasta 30 días y descarga los resultados en PDF o Excel. Se incluyen recolecciones no canceladas.</Text>
     {message ? <FeedbackMessage type={messageType}>{message}</FeedbackMessage> : null}
     <View style={styles.formCard}>
-      <Text style={styles.cardTitle}>1. Selecciona el período</Text>
+      <Text style={styles.cardTitle}>Filtrar por período</Text>
+      <View style={styles.statusActions}>
+        {[[1, 'Hoy'], [7, 'Últimos 7 días'], [30, 'Últimos 30 días']].map(([dias, label]) => {
+          const { desde, hasta } = ultimosDias(dias);
+          const selected = from === desde && to === hasta;
+          return <TouchableOpacity key={dias} accessibilityRole="button"
+            accessibilityState={{ selected, disabled: Boolean(busy) }} disabled={Boolean(busy)}
+            dataSet={{ cfAction: selected ? 'primary' : 'filter' }}
+            style={selected ? styles.primary : styles.secondary}
+            onPress={() => { setFrom(desde); setTo(hasta); }}>
+            <Text style={selected ? styles.primaryText : styles.secondaryText}>{label}</Text>
+          </TouchableOpacity>;
+        })}
+      </View>
       {dateField('Desde', from, setFrom)}{dateField('Hasta', to, setTo)}
-      <TouchableOpacity accessibilityRole="button" disabled={Boolean(busy)} style={[styles.primary, busy && styles.buttonDisabled]} onPress={generate}>
+      <TouchableOpacity accessibilityRole="button" dataSet={{ cfAction: 'primary' }} accessibilityState={{ disabled: Boolean(busy), busy: busy === 'generate' }} disabled={Boolean(busy)} style={[styles.primary, busy && styles.buttonDisabled]} onPress={generate}>
         <Text style={styles.primaryText}>{busy === 'generate' ? 'Consultando…' : 'Consultar reporte'}</Text>
       </TouchableOpacity>
     </View>
     {report ? <>
       {coordinator ? <GraficosCoordinador report={report}/> : null}
       <View style={styles.fullCard}>
-        <Text style={styles.cardTitle}>2. Descarga el reporte</Text>
+        <Text style={styles.cardTitle}>Descarga el reporte</Text>
         <Text style={styles.muted}>Período consultado: {report.periodo.desde} a {report.periodo.hasta}</Text>
         {from !== report.periodo.desde || to !== report.periodo.hasta ? <Text style={styles.muted}>Cambiaste las fechas. Pulsa «Consultar reporte» para aplicarlas; la descarga conserva el período mostrado.</Text> : null}
         <View style={styles.statusActions}>{[['pdf', 'Descargar PDF'], ['excel', 'Descargar Excel (.xlsx)']].map(([format, label]) => <TouchableOpacity key={format} accessibilityRole="button" disabled={Boolean(busy)} style={[styles.secondary, busy && styles.buttonDisabled]} onPress={() => exportReport(format)}><Text style={styles.secondaryText}>{busy === format ? 'Preparando archivo…' : label}</Text></TouchableOpacity>)}</View>

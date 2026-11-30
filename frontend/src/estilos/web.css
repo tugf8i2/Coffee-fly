@@ -104,3 +104,24 @@ textarea::placeholder {
 input, textarea { caret-color: #287457; }
 input:disabled, textarea:disabled { cursor: not-allowed; }
 [aria-disabled="true"] { cursor: not-allowed; }
+
+/* Las acciones dentro del marco de cada rol conservan su fondo y su etiqueta. */
+#root [data-cf-action] {
+  background-color: #10563e;
+  color: #fff;
+  border: 1px solid #81ad97;
+  min-height: 44px;
+}
+#root [data-cf-action="filter"] {
+  background-color: #f4faf6;
+  border-color: #678976;
+  color: #154732;
+}
+#root [data-cf-action]:disabled,
+#root [data-cf-action][aria-disabled="true"] {
+  background-color: #dee7e1;
+  border-color: #789183;
+  color: #374e41;
+  opacity: 1;
+}
+#root [data-cf-action] [dir="auto"] { color: inherit; }
