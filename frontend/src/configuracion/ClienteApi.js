@@ -1,4 +1,5 @@
 import { Platform } from 'react-native';
+import { cambiarPendientes } from '../servicios/actividadRed';
 import Constants from 'expo-constants';
 import { readApiResponse, storeApiResponse } from '../servicios/cacheApi';
 
@@ -68,6 +69,16 @@ function isSensitiveSessionEndpoint(input) {
 const wait = (milliseconds) => new Promise((resolve) => setTimeout(resolve, milliseconds));
 
 export async function fetchApi(input, options = {}) {
+  if (Platform.OS !== 'web') return realizarSolicitud(input, options);
+  cambiarPendientes(1);
+  try {
+    return await realizarSolicitud(input, options);
+  } finally {
+    cambiarPendientes(-1);
+  }
+}
+
+async function realizarSolicitud(input, options) {
   const {
     timeoutMs = 15000,
     retries = 2,

@@ -307,7 +307,8 @@ export default function AplicacionPrincipal() {
     support: <ServicioCliente {...common} />,
   };
   if (restoring) return <SafeAreaProvider>
-    <SafeAreaView style={styles.safe}><Text style={styles.muted}>Restaurando sesión segura…</Text></SafeAreaView>
+    {Platform.OS === 'web' ? <AvisoConexion restaurando /> :
+      <SafeAreaView style={styles.safe}><Text style={styles.muted}>Restaurando sesión segura…</Text></SafeAreaView>}
   </SafeAreaProvider>;
   if (Platform.OS === 'web' && String(user?.rol || '').toLowerCase() === 'caficultor') return <SafeAreaProvider>
     <AvisoConexion status={connectionStatus}><CaficultorLayout {...common} screen={screen} onLogout={logout} connectionStatus={connectionStatus} notice={syncMessage}>
