@@ -65,3 +65,7 @@ Los 27 cierres locales cubren el escenario y el entorno del informe. Los tres ci
 ## Regresión posterior en `master`
 
 La revisión de asignaciones pasó 169 pruebas de backend y 195 de frontend. En diez ciclos locales con PostgreSQL, el pico de memoria residente de la API después del inicio de sesión pasó de 190,0 a 98,3 MiB. El pico incluyendo el inicio de sesión fue de 156,7 MiB con el cambio. Dos coordinadores intentaron asignar la misma carga y se creó un solo viaje. CP-021 conserva estado parcial hasta medir carga sostenida en producción. [Cambio de asignaciones](https://github.com/tugf8i2/Coffee-fly/pull/28)
+
+## Exportación de reportes · tarea #25
+
+La regresión de CP-014 comprobó el contrato abstracto, la generación de PDF y Excel, la validación y el aislamiento de las notas entre descargas. Las pruebas de la API cubren los permisos de ambos roles y el rechazo de formatos desconocidos. El 30 de noviembre de 2026 pasaron 170 pruebas de backend y 25 subpruebas con Python 3.12. [Pruebas de API](../backend/tests/test_report_api.py) · [Implementación y criterios de POO](DOCUMENTACION-BACKEND-FRONTEND.md#programación-orientada-a-objetos-en-la-exportación-de-reportes)
