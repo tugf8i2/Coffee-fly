@@ -80,6 +80,7 @@ export default function PanelPorRol({ user, token, go, darkMode = false, onToggl
       <Text style={styles.dashboardEyebrow}>Vista general</Text>
       <Text style={[styles.title, darkMode && styles.darkText]}>Hola, {user?.nombre || user?.nombre_usuario || 'bienvenido'}</Text>
       <Text style={[styles.muted, darkMode && styles.darkMuted]}>Este es tu espacio de trabajo como {role || 'usuario'}. Elige una tarea para continuar.</Text>
+      {role === 'caficultor' && <TouchableOpacity accessibilityRole="button" style={styles.primary} onPress={() => go('request')}><Text style={styles.primaryText}>Solicitar recolección</Text></TouchableOpacity>}
       {error ? <FeedbackMessage type="error">{error}</FeedbackMessage> : <Text style={[styles.success, styles.dashboardStatus]}>{data ? (data.actualizado_en ? `Actualizado: ${new Date(data.actualizado_en).toLocaleString()}` : 'Resumen disponible') : 'Cargando tu resumen…'}</Text>}
     </View>
     <Text style={[styles.section, darkMode && styles.darkText]}>Resumen operativo</Text>
@@ -87,7 +88,7 @@ export default function PanelPorRol({ user, token, go, darkMode = false, onToggl
     {data && !Object.keys(metrics).length ? <Text style={styles.muted}>Todavía no hay movimientos para mostrar. Puedes comenzar con una de las tareas de abajo.</Text> : null}
     {visibleGroups.map(({ title, cards }) => <View key={title} style={{ gap: 14 }}>
     <Text style={[styles.section, darkMode && styles.darkText]}>{title}</Text>
-    <View style={styles.grid}>{cards.map(([label, screen]) => {
+    <View style={styles.grid}>{cards.filter(([, screen]) => role !== 'caficultor' || screen !== 'request').map(([label, screen]) => {
       const [icon, description] = ACCESS_DETAILS[screen] || ['→', 'Abre este módulo de Coffee Fly.'];
       return <TouchableOpacity accessibilityRole="button" accessibilityLabel={`Abrir ${label}`} key={screen} style={[styles.card, styles.actionCard, darkMode && styles.darkCard]} onPress={() => go(screen)}>
         <View style={styles.actionTop}><View style={styles.actionIcon}><Text style={styles.actionIconText}>{icon}</Text></View><Text style={[styles.cardTitle, darkMode && styles.darkText]}>{label}</Text><Text style={[styles.actionDescription, darkMode && styles.darkMuted]}>{description}</Text></View>

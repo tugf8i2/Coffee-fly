@@ -89,15 +89,14 @@ export default function MiActividad({ go, token }) {
     const events = eventsByDelivery[request.entrega_id] || [];
     return <View style={styles.card} key={request.id_solicitud}>
     <Text style={styles.cardTitle}>{states[request.estado_solicitud] || request.estado_solicitud}</Text>
+    <Text style={styles.label}>{new Date(request.fecha_hora_solicitud).toLocaleDateString('es-CO')} · {weight(request.peso_kg)}</Text>
+    {bagSummary(request) ? <Text style={styles.muted}>{bagSummary(request)}</Text> : null}
     {request.carga_id ? <Text style={styles.muted}>Carga: {request.carga_id.slice(0, 8)}</Text> : null}
-    <Text style={styles.totalValue}>{tonnes(request.peso_kg)}</Text>
-    {bagSummary(request) ? <Text>{bagSummary(request)}</Text> : null}
-    <Text style={styles.muted}>{weight(request.peso_kg)} · {new Date(request.fecha_hora_solicitud).toLocaleDateString()}</Text>
     {request.conductor_nombre ? <View style={{ flexDirection: 'row', alignItems: 'center', gap: 10, marginVertical: 6 }}>
       <FotoConductor foto={request.conductor_foto_perfil} nombre={request.conductor_nombre} />
       <Text>Conductor asignado: {request.conductor_nombre}</Text>
     </View> : null}
-    {request.entrega_id && request.estado_solicitud === 'en camino' && <TouchableOpacity accessibilityRole="button" style={styles.primary} onPress={() => go('tracking', false, request.entrega_id)}><Text style={styles.primaryText}>Seguir mi vehículo</Text></TouchableOpacity>}
+    {request.entrega_id && request.estado_solicitud === 'en camino' && <TouchableOpacity accessibilityRole="button" dataSet={{ cfAction: 'primary' }} style={styles.primary} onPress={() => go('tracking', false, request.entrega_id)}><Text style={styles.primaryText}>Seguir mi vehículo</Text></TouchableOpacity>}
     {request.observacion ? <Text>{request.observacion}</Text> : null}
     {request.estado_solicitud === 'pendiente' ? <TouchableOpacity
       accessibilityRole="button"
@@ -129,6 +128,10 @@ export default function MiActividad({ go, token }) {
     {message ? <FeedbackMessage type="success">{message}</FeedbackMessage> : null}
     {!data && !error ? <Text style={styles.pageMuted}>Cargando actividad...</Text> : null}
     {summary ? <>
+      <Text style={styles.section}>Solicitudes activas</Text>
+      {data.solicitudes_activas.length ? <View style={styles.grid}>{data.solicitudes_activas.map(requestCard)}</View> : <Text style={styles.pageMuted}>No tienes solicitudes activas.</Text>}
+      <Text style={styles.section}>Historial de despachos</Text>
+      {data.historial_despachos.length ? <View style={styles.grid}>{data.historial_despachos.map(requestCard)}</View> : <Text style={styles.pageMuted}>Aún no tienes despachos entregados.</Text>}
       <View style={styles.card}><Text style={styles.cardTitle}>Resumen del período</Text>
         <Text>Solicitudes registradas: {summary.total_solicitudes}</Text>
         <Text>Solicitudes activas: {summary.solicitudes_activas}</Text>
@@ -136,10 +139,6 @@ export default function MiActividad({ go, token }) {
         <Text>Peso solicitado: {tonnes(summary.kg_solicitados)}</Text>
         <Text>Peso despachado: {tonnes(summary.kg_despachados)}</Text>
       </View>
-      <Text style={styles.section}>Solicitudes activas</Text>
-      {data.solicitudes_activas.length ? <View style={styles.grid}>{data.solicitudes_activas.map(requestCard)}</View> : <Text style={styles.pageMuted}>No tienes solicitudes activas.</Text>}
-      <Text style={styles.section}>Historial de despachos</Text>
-      {data.historial_despachos.length ? <View style={styles.grid}>{data.historial_despachos.map(requestCard)}</View> : <Text style={styles.pageMuted}>Aún no tienes despachos entregados.</Text>}
     </> : null}
     <TouchableOpacity accessibilityRole="button" style={styles.primary} onPress={load}><Text style={styles.primaryText}>Actualizar resumen</Text></TouchableOpacity>
   </ScrollView>;

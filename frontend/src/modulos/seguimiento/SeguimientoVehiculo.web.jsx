@@ -1040,7 +1040,8 @@ export default function SeguimientoVehiculo({
           <Text style={styles.cardTitle}>
             {tracking.vehiculo_placa} · {tracking.estado_entrega}
           </Text>
-          <TrackingMap position={remotePosition} mapTheme={mapTheme} plate={tracking.vehiculo_placa} routeName={tracking.ruta} destinationName={tracking.destino}
+          {role === 'caficultor' && <Text style={styles.label}>{last?.registrada_en ? `Última posición del vehículo · ${new Date(last.registrada_en).toLocaleString('es-CO')}` : 'Aún no hay una posición del vehículo'}</Text>}
+          <TrackingMap destinationLabel={role === 'caficultor' && tracking.etapa_viaje === 'hacia_finca' ? 'Punto de recogida' : 'Destino'} style={role === 'caficultor' ? { height: 480 } : undefined} position={remotePosition} mapTheme={mapTheme} plate={tracking.vehiculo_placa} routeName={tracking.ruta} destinationName={tracking.destino}
             deliveryId={delivery}
             destination={destination}
             navigationRoute={navigationRoute}

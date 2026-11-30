@@ -33,7 +33,7 @@ class EntregaRepository:
         ).order_by(Entrega.fecha_hora_entrega.desc()).offset(skip).limit(limit).all()
 
     def get_historial_filtrado(self, fecha_desde, fecha_hasta, caficultor_id, estado, vehiculo_id, skip, limit):
-        query = self.db.query(Entrega, Usuario, Vehiculo).join(
+        query = self.db.query(Entrega, Usuario, Vehiculo, Carga.grupos_bultos, Carga.cantidad_bultos, Carga.peso_bulto_kg, Carga.peso_extra_kg).join(
             Usuario, Entrega.caficultor_id == Usuario.id_usuario
         ).join(
             Solicitud, Entrega.solicitud_id == Solicitud.id_solicitud

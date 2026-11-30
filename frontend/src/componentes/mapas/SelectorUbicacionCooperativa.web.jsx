@@ -8,7 +8,7 @@ const valid = (latitude, longitude) => Number.isFinite(Number(latitude)) && Numb
   && Number(latitude) >= -90 && Number(latitude) <= 90
   && Number(longitude) >= -180 && Number(longitude) <= 180;
 
-export default function SelectorUbicacionCooperativa({ latitude, longitude, onSelect, entityLabel = 'cooperativa', mapTheme = 'day' }) {
+export default function SelectorUbicacionCooperativa({ latitude, longitude, onSelect, mapHeight = 380, entityLabel = 'cooperativa', mapTheme = 'day' }) {
   const [locating, setLocating] = useState(false);
   const [locationStatus, setLocationStatus] = useState('');
   const cancelLocation = useRef(null);
@@ -50,7 +50,7 @@ export default function SelectorUbicacionCooperativa({ latitude, longitude, onSe
     </Pressable>
     {locationStatus ? <Text accessibilityLiveRegion="polite" style={{ color: mapTheme === 'dark' ? '#d5e8dc' : '#526451', fontSize: 12 }}>{locationStatus}</Text> : null}
     <MapaAbierto
-      style={{ width: '100%', height: 380, borderRadius: 14 }}
+      style={{ width: '100%', height: mapHeight, borderRadius: 14 }}
       mapTheme={mapTheme}
       markers={markers}
       camera={{ fitMode: selected ? 'markers' : 'none', fitKey: selected ? `${selected.latitude}:${selected.longitude}` : 'colombia', zoom: 16 }}

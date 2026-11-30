@@ -5,7 +5,7 @@ import { useCallback, useEffect, useState } from 'react';
 import { Platform, ScrollView, Text, TextInput, TouchableOpacity, View } from 'react-native';
 
 import { API_BASE_URL, fetchApi } from '../../configuracion';
-import { weight } from '../../servicios/presentacionCarga';
+import { bagSummary, weight } from '../../servicios/presentacionCarga';
 import { styles as defaultStyles } from './HistorialEntregas.styles';
 import { coordinatorModuleStyles } from '../coordinador/Coordinador.styles';
 
@@ -46,7 +46,7 @@ export default function HistorialEntregas({ token, go, user }) {
       <TouchableOpacity style={styles.primary} onPress={() => load(1)}><Text style={styles.primaryText}>Aplicar filtros</Text></TouchableOpacity>
     </View>
     <Text style={styles.muted}>{result.total} entrega(s) encontrada(s).</Text>
-    <View style={styles.grid}>{result.items.map((item) => <View key={item.id_entrega} style={styles.card}><Text style={styles.cardTitle}>{item.caficultor_nombre}</Text><Text>Peso: {weight(item.cantidad_kg)}</Text><Text>Estado: {item.estado_entrega}</Text><Text>Vehículo: {item.vehiculo_placa || 'Sin asignar'}</Text><Text>Fecha: {new Date(item.fecha_hora_entrega).toLocaleString()}</Text>{item.observaciones ? <Text>Observaciones: {item.observaciones}</Text> : null}</View>)}</View>
+    <View style={styles.grid}>{result.items.map((item) => <View key={item.id_entrega} style={styles.card}><Text style={styles.cardTitle}>{user?.rol === 'caficultor' ? item.estado_entrega : item.caficultor_nombre}</Text>{user?.rol === 'caficultor' && bagSummary(item) ? <Text>{bagSummary(item)}</Text> : null}<Text>Peso: {weight(item.cantidad_kg)}</Text>{user?.rol !== 'caficultor' && <Text>Estado: {item.estado_entrega}</Text>}<Text>Vehículo: {item.vehiculo_placa || 'Sin asignar'}</Text><Text>Fecha: {new Date(item.fecha_hora_entrega).toLocaleString()}</Text>{item.observaciones ? <Text>Observaciones: {item.observaciones}</Text> : null}</View>)}</View>
     {!result.items.length ? <Text style={styles.muted}>No hay entregas que coincidan con estos filtros.</Text> : null}
     <View style={styles.statusActions}><TouchableOpacity style={styles.statusButton} disabled={page <= 1} onPress={() => load(page - 1)}><Text style={styles.statusButtonText}>Anterior</Text></TouchableOpacity><Text style={styles.label}>Página {page} de {pages}</Text><TouchableOpacity style={styles.statusButton} disabled={page >= pages} onPress={() => load(page + 1)}><Text style={styles.statusButtonText}>Siguiente</Text></TouchableOpacity></View>
   </ScrollView>;

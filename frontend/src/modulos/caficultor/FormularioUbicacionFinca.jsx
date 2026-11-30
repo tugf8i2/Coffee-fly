@@ -119,9 +119,9 @@ export default function FormularioUbicacionFinca({ token, obtenerUbicacionActual
     {searching ? <Text style={styles.pageMuted}>Buscando lugares cercanos...</Text> : null}
     {unknown ? <FeedbackMessage type="warning">Ubicación desconocida</FeedbackMessage> : null}
     {suggestions.length ? <View style={styles.suggestions}>{suggestions.map((suggestion) => <TouchableOpacity key={`${suggestion.latitude}-${suggestion.longitude}-${suggestion.direccion}`} style={styles.suggestion} onPress={() => selectPosition(suggestion, suggestion.direccion)}><Text style={styles.suggestionText}>{suggestion.direccion}</Text></TouchableOpacity>)}</View> : null}
-    <LocationPicker latitude={position?.latitud} longitude={position?.longitud} onSelect={selectMapPosition} entityLabel="finca" mapTheme={darkMode ? 'dark' : 'day'} />
+    <LocationPicker latitude={position?.latitud} longitude={position?.longitud} onSelect={selectMapPosition} mapHeight={460} entityLabel="finca" mapTheme={darkMode ? 'dark' : 'day'} />
     {position ? <View style={styles.card}>
-      <Text style={styles.cardTitle}>Punto seleccionado</Text>
+      <Text style={styles.cardTitle}>Punto de recogida seleccionado</Text>
       <Text>{address}</Text>
       <Text style={styles.muted}>{position.latitud.toFixed(6)}, {position.longitud.toFixed(6)}</Text>
     </View> : null}

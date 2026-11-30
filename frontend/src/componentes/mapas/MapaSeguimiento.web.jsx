@@ -7,10 +7,12 @@ export default function MapaSeguimiento({
   plate,
   routeName,
   destinationName,
+  destinationLabel = 'Destino',
   destination,
   navigationRoute = [],
   position,
   coordinatorTheme = false,
+  style,
 }) {
   const trail = position.points.map((point) => ({
     latitude: Number(point.latitud),
@@ -40,13 +42,14 @@ export default function MapaSeguimiento({
         }
       : null,
     destination
-      ? { id: 'destination', coordinate: destination, color: '#c5221f', title: 'Destino' }
+      ? { id: 'destination', coordinate: destination, color: '#c5221f', title: destinationLabel }
       : null,
   ].filter(Boolean);
 
   return (
     <MapaViaje
       key={deliveryId}
+      style={style}
       position={position}
       route={route}
       markers={markers}

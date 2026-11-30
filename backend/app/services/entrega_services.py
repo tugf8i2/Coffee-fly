@@ -176,6 +176,8 @@ class EntregaService:
         return {
             "items": [{
                 "id_entrega": entrega.id_entrega,
+                "grupos_bultos": grupos, "cantidad_bultos": cantidad,
+                "peso_bulto_kg": peso, "peso_extra_kg": extra,
                 "solicitud_id": entrega.solicitud_id,
                 "caficultor_id": entrega.caficultor_id,
                 "caficultor_nombre": f"{caficultor.nombre_usuario} {caficultor.apellido}".strip(),
@@ -188,7 +190,7 @@ class EntregaService:
                 "cancelada_por": entrega.cancelada_por,
                 "vehiculo_id": vehiculo.id_vehiculo if vehiculo else None,
                 "vehiculo_placa": vehiculo.placa if vehiculo else None,
-            } for entrega, caficultor, vehiculo in filas],
+            } for entrega, caficultor, vehiculo, grupos, cantidad, peso, extra in filas],
             "total": total, "pagina": pagina, "tamano_pagina": 20,
         }
 

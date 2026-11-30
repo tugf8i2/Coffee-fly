@@ -28,3 +28,20 @@
   opacity: .65;
   box-shadow: none;
 }
+
+.farmer-summary { max-width: 1040px; width: 100%; margin-inline: auto; }
+.farmer-summary .cf-banner.cf-banner-compact { background: #173d30; min-height: 112px; }
+.farmer-summary .cf-banner-compact > img { width: 36%; height: 100%; inset: 0 0 0 auto; border-radius: 0; object-fit: cover; }
+.farmer-summary .cf-banner-compact > div { padding: 20px; max-width: 64%; }
+.registrar-app .farmer-request { display: inline-flex; align-items: center; gap: 12px; padding: 12px 20px; min-height: 48px; border-radius: 8px; background: #17593e; color: white; font-weight: 700; align-self: flex-start; }
+.farmer-summary .farmer-ledger, .farmer-links { display: flex; flex-wrap: wrap; gap: 16px; }
+.farmer-ledger > div { flex: 1 1 124px; padding: 12px 0; border-bottom: 1px solid #91aa98; display: grid; gap: 4px; }
+.farmer-ledger strong { font-size: 28px; font-variant-numeric: tabular-nums; }
+.farmer-ledger span::first-letter { text-transform: uppercase; }
+.registrar-app .farmer-links button { flex: 1 1 220px; display: flex; gap: 16px; text-align: left; align-items: center; padding: 16px; border: 1px solid #8eaa99; border-radius: 8px; }
+.farmer-links span { display: grid; gap: 4px; }
+.farmer-links small { font-size: 14px; }
+@media (max-width: 600px) {
+  .farmer-summary .cf-banner.cf-banner-compact { min-height: 84px; }
+  .registrar-app .farmer-request { width: 100%; justify-content: center; }
+}
