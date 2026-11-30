@@ -40,3 +40,9 @@ conservan para diagnóstico y los errores transitorios usan espera exponencial.
 El detalle usa WebSocket. La vista de flota obtiene posiciones agrupadas y
 anima los marcadores entre actualizaciones, evitando sondeo por vehículo cada
 segundo.
+
+## Visibilidad por rol
+
+El coordinador consulta la flota y abre el detalle de un vehículo. El caficultor sigue el transporte de sus propias solicitudes y el conductor ve su viaje activo. La hora de captura permite distinguir un punto reciente de otro sincronizado con retraso. La vista conserva los controles de zoom y recentrado. [Integración por rol](https://github.com/tugf8i2/Coffee-fly/pull/27)
+
+El desplazamiento en dispositivo y la geocerca se verificaron en CP-010 y CP-005. El protocolo de segundo plano, batería y jornada offline conserva sus criterios específicos. [Estado de las pruebas](ESTADO_DE_PRUEBAS.md)

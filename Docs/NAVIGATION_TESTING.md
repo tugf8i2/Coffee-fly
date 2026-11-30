@@ -55,6 +55,4 @@ Registrar el resultado en `PRUEBAS-FISICAS-GPS.md`.
 
 ## Estado actual
 
-Las pruebas automatizadas y exportaciones pasan. La matriz física continúa
-pendiente hasta disponer de un teléfono con build nativa y un MBTiles Colombia
-servido desde infraestructura alcanzable por el dispositivo.
+El usuario confirmó el desplazamiento GPS y la geocerca en dispositivo el 28 de noviembre. Sigue abierta la validación de MBTiles nativo y de una jornada offline prolongada. [Estado de las pruebas](ESTADO_DE_PRUEBAS.md)

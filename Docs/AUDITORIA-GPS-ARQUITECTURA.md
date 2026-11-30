@@ -233,7 +233,7 @@ La hoja preparada para registrar esa evidencia está en `Docs/PRUEBAS-FISICAS-GP
 | GPS con pantalla bloqueada | Implementada, pendiente de prueba física | Necesita development build, permisos y acta F-09/F-11. |
 | Mapas regionales offline en móvil | Implementada y validada hasta el servidor; pendiente de prueba física | Se generó y sirvió el MBTiles Colombia zoom 0–14 (725.347 teselas), y se comprobaron por HTTP el estilo `coffee-fly`, una tesela real y la fuente local. Falta certificar la descarga y el modo avión en un celular con development build/APK. |
 | Novedades sin conexión | Implementada | La app conserva incidentes en la cola local, mantiene la hora real de captura y usa un UUID idempotente para impedir duplicados al reintentar. |
-| Servicio PMTiles/MBTiles autohospedado | Preparado, pendiente de datos | `docker-compose.tiles.yml` integra TileServer GL 5.6.0 y el proxy `/maps/`. El repositorio no incluye ni genera todavía el MBTiles de Colombia. No se descarga del servidor estándar OSM ni del OpenFreeMap público. |
+| Servicio PMTiles/MBTiles autohospedado | Servidor y datos regionales verificados | `docker-compose.tiles.yml` integra TileServer GL 5.6.0 y el proxy `/maps/`. El paquete regional se generó y se probó por HTTP fuera del repositorio. Su descarga en teléfono sigue pendiente. No se descarga del servidor estándar OSM ni del OpenFreeMap público. |
 | Recálculo totalmente offline | Pendiente | Requiere Valhalla/Ferrostar nativo y grafo regional dentro del dispositivo. |
 | Tráfico en vivo | Pendiente | No existe fuente de tráfico contratada o abierta con cobertura validada. |
 

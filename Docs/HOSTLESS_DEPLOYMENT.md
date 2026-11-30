@@ -74,3 +74,9 @@ solo para habilitarla. Las alertas pueden entregar un correo al abrir y otro
 al cerrar un mismo incidente; verifica primero si hay incidentes activos antes
 de reiniciar. La guía corta está en
 [`SEGURIDAD_Y_OPERACION.md`](SEGURIDAD_Y_OPERACION.md).
+
+## Comprobación de memoria en la instancia de 256 MB
+
+Anote la revisión desplegada y la hora. En Metrics registre la memoria al iniciar sesión como coordinador, al aceptar cargas y tras diez asignaciones. Correlacione las horas del aviso offline con reinicios, errores y respuestas de `/api/health/ready` en el log. El aviso también aparece cuando la API deja de responder.
+
+Como referencia local, la revisión `a7479e8` redujo el pico del proceso de la API después del login de 190,0 a 98,3 MiB. Hostless mide toda la instancia. Registre su pico y los reinicios para completar CP-021. [Estado de las pruebas](ESTADO_DE_PRUEBAS.md)

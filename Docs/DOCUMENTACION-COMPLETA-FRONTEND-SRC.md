@@ -2,12 +2,7 @@
 
 ## 1. Alcance
 
-Esta guía documenta los 68 archivos activos dentro de `frontend/src`:
-
-- 33 componentes React `.jsx`.
-- 33 archivos `.js` de configuración, servicios, estilos, hooks y utilidades.
-- 1 hoja de estilos web `.css`.
-- 1 recurso gráfico `.png`.
+Esta guía describe las responsabilidades de los módulos. El inventario vigente se consulta en el [árbol de código](../frontend/src).
 
 El objetivo es que una persona nueva pueda entender qué hace cada archivo,
 cómo se conecta con los demás y dónde debe realizar una modificación.
@@ -391,9 +386,7 @@ Permite editar, habilitar, desbloquear, deshabilitar y eliminar.
 
 ### `src/modulos/vehiculos/AsignacionVehiculos.jsx`
 
-Consulta en paralelo entregas, vehículos, conductores y cooperativas
-disponibles. Filtra vehículos por capacidad, obliga a seleccionar los cuatro
-elementos y llama `/entregas/{id}/asignar-vehiculo`.
+La pantalla consulta en secuencia cargas pendientes, vehículos y conductores. Solicita el catálogo de conductores con `incluir_foto=false` y reutiliza las cooperativas durante la sesión de la pantalla. Al confirmar una o varias cargas, envía `POST /viajes/` y actualiza los tres listados afectados.
 
 ### `src/modulos/vehiculos/EstadoVehiculos.jsx`
 
@@ -633,5 +626,5 @@ MonitoreoOperativo
 10. Toda pantalla navegable debe estar registrada y tener prueba de navegación.
 
 Para una descripción todavía más extensa de propiedades, estados e interacción
-de los 33 JSX, consulte `Docs/DOCUMENTACION-COMPONENTES-FRONTEND.md`. El presente
+de los componentes principales, consulte `Docs/DOCUMENTACION-COMPONENTES-FRONTEND.md`. El presente
 documento es la referencia completa de toda la carpeta `frontend/src`.

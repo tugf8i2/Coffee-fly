@@ -2,7 +2,7 @@
 
 ## 1. Objetivo
 
-Este documento explica los 33 componentes React activos del front-end de
+Este documento explica los componentes React principales del front-end de
 Coffee Fly. Para cada uno indica dónde está, quién lo utiliza, qué recibe,
 qué estado controla, qué servicios consulta, qué puede hacer el usuario y por
 qué es importante.
@@ -473,9 +473,7 @@ real de la flota.
 
 **Ubicación:** `frontend/src/modulos/vehiculos/AsignacionVehiculos.jsx`
 
-**API:** consulta en paralelo entregas pendientes, vehículos, conductores y
-cooperativas disponibles; después usa
-`POST /entregas/{id}/asignar-vehiculo`.
+La pantalla consulta en secuencia cargas pendientes, vehículos y conductores. Solicita el catálogo de conductores con `incluir_foto=false` y reutiliza las cooperativas durante la sesión de la pantalla. Al confirmar una o varias cargas, envía `POST /viajes/` y actualiza los tres listados afectados.
 
 **Flujo:**
 
