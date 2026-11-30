@@ -517,6 +517,7 @@ export default function CoordinadorLayout({
     [user.nombre || user.nombre_usuario, user.apellido]
       .filter(Boolean)
       .join(' ') || 'Coordinador';
+  const [failedPhoto, setFailedPhoto] = useState(null);
   const savePreferences = () => {
     try {
       localStorage.setItem(
@@ -1125,80 +1126,54 @@ export default function CoordinadorLayout({
             <>
               <Heading
                 title="Mi cuenta"
-                subtitle="Personaliza tu cuenta y las preferencias de este navegador."
+                subtitle="Tu perfil de coordinador y los ajustes de este navegador."
               />
-              <div className="coord-detail-grid">
+              <div className="coord-detail-grid coord-account">
                 <section className="coord-card">
-                  <h2>Información personal</h2>
-                  <div className="coord-person">
-                    <span className="coord-avatar large">
-                      <Icon name="user" size={55} />
+                  <div className="coord-account-person">
+                    <span className="coord-account-avatar" aria-hidden="true">
+                      {user.foto_perfil && failedPhoto !== user.foto_perfil
+                        ? <img src={user.foto_perfil} alt="" onError={() => setFailedPhoto(user.foto_perfil)} />
+                        : fullName.trim().split(/\s+/).slice(0, 2).map(word => word[0]).join('').toUpperCase()}
                     </span>
-                    <dl>
-                      {[
-                        ['Nombre', fullName],
-                        [
-                          'Correo',
-                          user.correo ||
-                            user.correo_electronico ||
-                            'No registrado',
-                        ],
-                        ['Cargo', 'Coordinador'],
-                      ].map(([key, value]) => (
-                        <React.Fragment key={key}>
-                          <dt>{key}</dt>
-                          <dd>{value}</dd>
-                        </React.Fragment>
-                      ))}
-                    </dl>
+                    <div><h2>{fullName}</h2><span>Coordinador</span></div>
                   </div>
-                  <p>
-                    Para cambiar los datos registrados, solicita la
-                    actualización al registrador.
-                  </p>
-                  <button className="coord-button secondary" onClick={onLogout}>
-                    Cerrar sesión
-                  </button>
+                  <dl className="coord-account-email">
+                    <dt>Correo electrónico</dt>
+                    <dd>{user.correo || user.correo_electronico || user.correo_usuario || 'No registrado'}</dd>
+                  </dl>
+                  <p>Para actualizar tus datos, contacta al registrador.</p>
+                  <button className="coord-button secondary" onClick={onLogout}>Cerrar sesión</button>
                 </section>
                 <section className="coord-card">
                   <h2>Preferencias</h2>
+                  <dl className="coord-account-locale">
+                    <div><dt>Idioma</dt><dd>Español</dd></div>
+                    <div><dt>Zona horaria</dt><dd>{Intl.DateTimeFormat().resolvedOptions().timeZone}</dd></div>
+                  </dl>
                   <label className="coord-setting">
-                    Idioma{' '}
-                    <select aria-label="Idioma" disabled value="es">
-                      <option value="es">Español</option>
-                    </select>
-                  </label>
-                  <label className="coord-setting">
-                    Zona horaria{' '}
-                    <span>
-                      {Intl.DateTimeFormat().resolvedOptions().timeZone}
-                    </span>
-                  </label>
-                  <label className="coord-setting">
-                    Modo oscuro{' '}
-                    <input
+                    <span>Modo oscuro<small id="coord-dark-help">Usa un fondo oscuro en el panel.</small></span>
+                    <input aria-label="Modo oscuro" aria-describedby="coord-dark-help"
                       type="checkbox"
                       role="switch"
                       checked={darkMode}
-                      onChange={onToggleDarkMode}
+                      onChange={() => { setPreferenceMessage(''); onToggleDarkMode(); }}
                     />
                   </label>
                   <label className="coord-setting">
-                    Vista compacta{' '}
-                    <input
+                    <span>Vista compacta<small id="coord-compact-help">Reduce el espacio en tablas y tarjetas.</small></span>
+                    <input aria-label="Vista compacta" aria-describedby="coord-compact-help"
                       type="checkbox"
                       role="switch"
                       checked={preferences.compact}
-                      onChange={(event) =>
-                        setPreferences({
-                          ...preferences,
-                          compact: event.target.checked,
-                        })
-                      }
+                      onChange={(event) => {
+                        setPreferenceMessage('');
+                        setPreferences({ ...preferences, compact: event.target.checked });
+                      }}
                     />
                   </label>
                   <button className="coord-button" onClick={savePreferences}>
-                    Guardar cambios
+                    Guardar preferencias
                   </button>
                   {preferenceMessage && (
                     <p role="status">{preferenceMessage}</p>
