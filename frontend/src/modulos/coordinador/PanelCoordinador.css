@@ -1276,3 +1276,16 @@
 .coord-account .coord-button { margin-top: 12px; min-height: 44px; }
 .coord-account .coord-setting input { flex-shrink: 0; }
 .coord-account button:focus-visible, .coord-account input:focus-visible { outline: 2px solid currentColor; outline-offset: 3px; }
+
+.coord-trip-review { margin-top: 16px; border-top: 3px solid #398564; }
+.coord-trip-review dl { display: grid; grid-template-columns: repeat(4,minmax(0,1fr)); gap: 16px; margin: 16px 0; }
+.coord-trip-review dt { color: var(--muted); }
+.coord-trip-review dd { margin: 4px 0 0; font-weight: 600; overflow-wrap: anywhere; }
+.coord-trip-review button { margin-top: 12px; min-height: 44px; }
+.coord-assignment-page .coord-choice .coord-assignment-reason { color: #982f20; }
+.coord-dark .coord-assignment-page .coord-choice .coord-assignment-reason { color: #ffb3a2; }
+@media (max-width: 850px) {
+  .coord-trip-review dl { grid-template-columns: repeat(2,minmax(0,1fr)); }
+  .coord-assignment-page { padding-bottom: calc(72px + env(safe-area-inset-bottom)); }
+  .coord-trip-review button { width: 100%; }
+}
