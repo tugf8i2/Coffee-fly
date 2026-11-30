@@ -87,12 +87,15 @@ function Button({
   icon,
   onPress,
   secondary = false,
+  dataSet,
   disabled = false,
   style,
 }) {
   const dark = useContext(ConductorThemeContext);
+  const webAction = Platform.OS === 'web' && dataSet?.cfAction;
   return (
     <TouchableOpacity
+      dataSet={dataSet}
       accessibilityRole="button"
       disabled={disabled}
       accessibilityState={{ disabled }}
@@ -101,13 +104,13 @@ function Button({
         secondary ? s.whiteButton : s.greenButton,
         secondary && dark && s.darkButton,
         style,
-        disabled && { backgroundColor: dark ? '#394c44' : '#dbe6dc', borderColor: dark ? '#71867a' : '#a8bba9', opacity: 1 },
+        disabled && !webAction && { backgroundColor: dark ? '#394c44' : '#dbe6dc', borderColor: dark ? '#71867a' : '#a8bba9', opacity: 1 },
       ]}
     >
       {icon && (
-          <Icon name={icon} size={20} color={disabled ? (dark ? '#e6f2e8' : '#31563d') : secondary && !dark ? '#124f37' : '#fff'} />
+          <Icon name={icon} size={20} color={disabled ? (webAction ? '#374e41' : dark ? '#e6f2e8' : '#31563d') : secondary && !dark ? '#124f37' : '#fff'} />
       )}
-      <Label bold style={disabled ? { color: dark ? '#e6f2e8' : '#31563d' } : secondary && !dark ? { color: '#124f37' } : s.buttonText}>
+      <Label bold style={disabled && !webAction ? { color: dark ? '#e6f2e8' : '#31563d' } : secondary && !dark ? { color: '#124f37' } : s.buttonText}>
         {children}
       </Label>
     </TouchableOpacity>
@@ -1213,7 +1216,7 @@ export default function ConductorLayout({
               <Label style={s.muted}>
                 La revisión queda ligada al vehículo {inspectionTrip?.vehiculo_placa || 'asignado'}, al viaje y al conductor. No sustituye una inspección mecánica.
               </Label>
-              <Button icon="checklist" onPress={submitInspection} disabled={!checkReady || inspectionSaving || checkedCount < 6}>
+              <Button dataSet={{ cfAction: 'primary' }} icon="checklist" onPress={submitInspection} disabled={!checkReady || inspectionSaving || checkedCount < 6}>
                 {inspectionSaving ? 'Enviando inspección…' : checklist.some((item) => item.estado === 'novedad') ? 'Reportar inspección con novedades' : 'Enviar inspección preoperacional'}
               </Button>
               {storageMessage && (
