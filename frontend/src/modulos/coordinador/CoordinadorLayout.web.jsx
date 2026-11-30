@@ -248,27 +248,26 @@ export default function CoordinadorLayout({
     },
     [token],
   );
-  const load = useCallback(async (forceFull = false) => {
+  const assigning = current === 'vehicleAssignment' || current === 'register';
+  const panelRequest = useRef(null);
+  useEffect(() => {
+    lastSummaryRefresh.current = { page: null, at: 0 };
+    return () => panelRequest.current?.abort();
+  }, [assigning, token]);
+
+  const [notificationError, setNotificationError] = useState('');
+  const [catalogError, setCatalogError] = useState('');
+  const showEvidence = current === 'notifications';
+  const notificationRequest = useRef(null);
+  useEffect(() => () => notificationRequest.current?.abort(), [showEvidence, token]);
+  const loadNotifications = async () => {
+    notificationRequest.current?.abort();
+    const controller = new AbortController();
+    notificationRequest.current = controller;
     try {
-      const [
-        requests,
-        activeFirstPage,
-        drivers,
-        fleet,
-        notifications,
-      ] = await Promise.all([
-        get('/entregas/solicitudes-activas'),
-        get('/entregas/historial?estado=en%20camino&pagina=1'),
-        get('/entregas/conductores-disponibles'),
-        current === 'dashboard' ? get('/monitoreo/resumen') : Promise.resolve(null),
-        get('/entregas/eventos/notificaciones'),
-      ]);
-      const activeDeliveries = [...(activeFirstPage.items || [])];
-      for (let activePage = 2; activeDeliveries.length < activeFirstPage.total; activePage += 1) {
-        const next = await get(`/entregas/historial?estado=en%20camino&pagina=${activePage}`);
-        if (!next.items?.length) break;
-        activeDeliveries.push(...next.items);
-      }
+      const query = showEvidence ? '' : '?incluir_fotos=false';
+      const notifications = await get('/entregas/eventos/notificaciones' + query, controller.signal);
+      if (controller.signal.aborted) return;
       const latestIds = new Set(notifications.map((item) => item.id_evento));
       if (knownNotificationIds.current !== null) {
         const newlyArrived = notifications.filter((item) => !knownNotificationIds.current.has(item.id_evento));
@@ -278,16 +277,70 @@ export default function CoordinadorLayout({
         }
       }
       knownNotificationIds.current = latestIds;
+      setData(previous => ({ ...previous, notifications }));
+      setNotificationError('');
+    } catch (reason) { if (!controller.signal.aborted) setNotificationError(reason.message); }
+  };
+  usePolling(loadNotifications, 30000, !showEvidence);
+  usePolling(loadNotifications, 30000, showEvidence);
+
+  const catalogRequest = useRef(null);
+  useEffect(() => () => catalogRequest.current?.abort(), [current, token]);
+  const loadCatalog = async () => {
+    catalogRequest.current?.abort();
+    const controller = new AbortController();
+    catalogRequest.current = controller;
+    try {
+      if (current === 'drivers') {
+        const drivers = await get('/entregas/conductores-disponibles', controller.signal);
+        if (!controller.signal.aborted) setData(previous => ({ ...previous, drivers }));
+      } else {
+        const vehicles = [];
+        for (let skip = 0; ; skip += 100) {
+          const batch = await get(`/vehiculos/estado?skip=${skip}&limit=100`, controller.signal);
+          vehicles.push(...batch);
+          if (batch.length < 100) break;
+        }
+        if (!controller.signal.aborted) setData(previous => ({ ...previous, vehicles }));
+      }
+      if (!controller.signal.aborted) setCatalogError('');
+    } catch (reason) { if (!controller.signal.aborted) setCatalogError(reason.message); }
+  };
+  usePolling(loadCatalog, 30000, current === 'drivers');
+  usePolling(loadCatalog, 60000, current === 'vehicleStatus');
+
+  const load = useCallback(async (forceFull = false) => {
+    if (assigning) return;
+    panelRequest.current?.abort();
+    const controller = new AbortController();
+    panelRequest.current = controller;
+    const read = path => get(path, controller.signal);
+    try {
+      const [
+        requests,
+        activeFirstPage,
+        fleet,
+      ] = await Promise.all([
+        read('/entregas/solicitudes-activas'),
+        read('/entregas/historial?estado=en%20camino&pagina=1'),
+        current === 'dashboard' ? read('/monitoreo/resumen') : Promise.resolve(null),
+      ]);
+      const activeDeliveries = [...(activeFirstPage.items || [])];
+      for (let activePage = 2; activeDeliveries.length < activeFirstPage.total; activePage += 1) {
+        const next = await read(`/entregas/historial?estado=en%20camino&pagina=${activePage}`);
+        if (!next.items?.length) break;
+        activeDeliveries.push(...next.items);
+      }
+      if (controller.signal.aborted) return;
       setData((previous) => ({
         ...previous,
         requests,
         activeDeliveries,
-        drivers,
         fleet,
-        notifications,
       }));
       setLiveError('');
     } catch (reason) {
+      if (controller.signal.aborted) return;
       setLiveError(reason.message);
       setLoading(false);
       return;
@@ -295,42 +348,35 @@ export default function CoordinadorLayout({
     try {
       const lastRefresh = lastSummaryRefresh.current;
       if (forceFull || lastRefresh.page !== page || Date.now() - lastRefresh.at >= 60000) {
-        const [dashboard, deliveries, vehicles] = await Promise.all([
-          get('/dashboard/'),
-          get(`/entregas/historial?pagina=${page}`),
-          (async () => {
-            const all = [];
-            for (let skip = 0; ; skip += 100) {
-              const batch = await get(`/vehiculos/estado?skip=${skip}&limit=100`);
-              all.push(...batch);
-              if (batch.length < 100) return all;
-            }
-          })(),
+        const [dashboard, deliveries] = await Promise.all([
+          read('/dashboard/'),
+          read(`/entregas/historial?pagina=${page}`),
         ]);
+        if (controller.signal.aborted) return;
         setData((previous) => ({
           ...previous,
           deliveries: deliveries.items || [],
           total: deliveries.total || 0,
           metrics: dashboard.metricas || {},
-          vehicles,
         }));
         lastSummaryRefresh.current = { page, at: Date.now() };
         setSummaryError('');
       }
     } catch (reason) {
+      if (controller.signal.aborted) return;
       setSummaryError(reason.message);
     } finally {
-      setLoading(false);
+      if (!controller.signal.aborted) setLoading(false);
     }
-  }, [get, page, current]);
-  usePolling(load, 30000);
+  }, [get, page, current, assigning]);
+  usePolling(load, 30000, !assigning);
   const previousPage = useRef(page);
   useEffect(() => {
-    if (previousPage.current !== page) {
+    if (!assigning && previousPage.current !== page) {
       previousPage.current = page;
       load(true);
     }
-  }, [page, load]);
+  }, [page, load, assigning]);
   useEffect(() => {
     setSection(null);
     setSearch('');
@@ -546,6 +592,12 @@ export default function CoordinadorLayout({
   ]
     .filter(Boolean)
     .join(' ');
+  const panelError = (!assigning && (liveError || summaryError)) || notificationError || ((current === 'drivers' || current === 'vehicleStatus') && catalogError);
+  const retryPanel = () => {
+    if (notificationError) loadNotifications();
+    if ((current === 'drivers' || current === 'vehicleStatus') && catalogError) loadCatalog();
+    if (!assigning && (liveError || summaryError)) load(true);
+  };
   const unreadNotifications = data.notifications.filter(
     (item) => !readNotificationIds.includes(item.id_evento),
   ).length;
@@ -573,9 +625,9 @@ export default function CoordinadorLayout({
               {notice}
             </div>
           )}
-          {(liveError || summaryError) && (
+          {panelError && (
             <div className="coord-notice" role="alert">
-              {liveError || summaryError} <button onClick={() => load(true)}>Reintentar</button>
+              {panelError} <button onClick={retryPanel}>Reintentar</button>
             </div>
           )}
           {current === 'dashboard' && (

@@ -1,8 +1,8 @@
 from datetime import datetime, time, timedelta
 from uuid import UUID
 
-from sqlalchemy import case, func, or_
-from sqlalchemy.orm import Session, aliased
+from sqlalchemy import case, func, literal, or_
+from sqlalchemy.orm import Session, aliased, load_only
 
 from app.models.carga_models import Carga
 from app.models.cooperativa_models import Cooperativa
@@ -293,7 +293,10 @@ class EntregaRepository:
         return entrega
 
     def get_entregas_pendientes_asignacion(self):
-        return self.db.query(Entrega, Usuario, Solicitud, Carga).join(
+        return self.db.query(
+            Entrega.id_entrega, Entrega.cantidad_kg, Entrega.fecha_hora_entrega,
+            Entrega.observaciones, Usuario.nombre_usuario, Usuario.apellido,
+        ).select_from(Entrega).join(
             Usuario, Entrega.caficultor_id == Usuario.id_usuario
         ).join(
             Solicitud, Entrega.solicitud_id == Solicitud.id_solicitud
@@ -317,7 +320,10 @@ class EntregaRepository:
             (Entrega.id_entrega.isnot(None), Carga.peso_kg),
             else_=0,
         )), 0).label("carga_actual_kg")
-        return self.db.query(Vehiculo, carga_activa).outerjoin(
+        return self.db.query(Vehiculo, carga_activa).options(load_only(
+            Vehiculo.id_vehiculo, Vehiculo.placa, Vehiculo.tipo_vehiculo, Vehiculo.modelo,
+            Vehiculo.capacidad_kg, Vehiculo.estado_vehiculo,
+        )).outerjoin(
             Carga, Carga.vehiculo_id == Vehiculo.id_vehiculo
         ).outerjoin(
             Solicitud, Solicitud.carga_id == Carga.id_carga
@@ -347,8 +353,13 @@ class EntregaRepository:
         ).scalar()
         return float(peso or 0)
 
-    def get_conductores_disponibles(self):
-        return self.db.query(Usuario, Conductor).join(
+    def get_conductores_disponibles(self, incluir_foto=True):
+        foto = Usuario.foto_perfil if incluir_foto else literal(None)
+        return self.db.query(
+            Conductor.id_conductor, Usuario.nombre_usuario, Usuario.apellido,
+            foto.label("foto_perfil"), Conductor.licencia,
+            (Conductor.foto_licencia != "").label("tiene_foto_licencia"),
+        ).select_from(Usuario).join(
             Rol, Usuario.rol_id == Rol.id_rol
         ).outerjoin(
             Conductor, Conductor.usuario_id == Usuario.id_usuario
@@ -455,6 +466,7 @@ class EntregaRepository:
         entrega_id: UUID | None = None,
         estado: str | None = None,
         tipo_evento: str | None = None,
+        incluir_fotos: bool = True,
     ):
         conductor_usuario = aliased(Usuario)
         caficultor_usuario = aliased(Usuario)
@@ -475,6 +487,19 @@ class EntregaRepository:
         ).join(
             caficultor_usuario, Entrega.caficultor_id == caficultor_usuario.id_usuario
         ).filter(HistorialEvento.expira_en > ahora)
+        query = query.options(
+            load_only(Carga.id_carga, Carga.peso_kg),
+            load_only(Entrega.id_entrega, Entrega.estado_entrega),
+            load_only(Vehiculo.placa),
+            load_only(caficultor_usuario.nombre_usuario, caficultor_usuario.apellido),
+        )
+        if not incluir_fotos:
+            query = query.options(
+                load_only(conductor_usuario.nombre_usuario, conductor_usuario.apellido),
+                load_only(HistorialEvento.id_evento, HistorialEvento.tipo_evento,
+                          HistorialEvento.descripcion_evento, HistorialEvento.fecha_hora_evento,
+                          HistorialEvento.expira_en),
+            )
         if caficultor_id is not None:
             query = query.filter(Entrega.caficultor_id == caficultor_id)
         if entrega_id is not None:

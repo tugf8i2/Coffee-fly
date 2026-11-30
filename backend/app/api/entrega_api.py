@@ -115,10 +115,11 @@ def listar_vehiculos_disponibles(
 
 @router.get("/conductores-disponibles", response_model=list[ConductorDisponibleResponse])
 def listar_conductores_disponibles(
+    incluir_foto: bool = True,
     db: Session = Depends(get_db),
     _coordinador: Usuario = Depends(require_roles("coordinador")),
 ):
-    return EntregaService(db).obtener_conductores_disponibles()
+    return EntregaService(db).obtener_conductores_disponibles(incluir_foto)
 
 
 @router.get("/cooperativas-disponibles", response_model=list[CooperativaDisponibleResponse])
@@ -152,10 +153,11 @@ def listar_notificaciones_eventos(
     entrega_id: UUID | None = None,
     estado: Literal["pendiente", "en camino", "entregado", "cancelado"] | None = None,
     tipo_evento: Literal["inicio del viaje", "retraso", "llegada", "inconveniente", "entrega realizada", "daño vehicular", "parada baño", "imprevisto nuevo", "carga recogida"] | None = None,
+    incluir_fotos: bool = True,
     db: Session = Depends(get_db),
     usuario: Usuario = Depends(require_roles("coordinador", "caficultor")),
 ):
-    return EntregaService(db).obtener_notificaciones_eventos(usuario, entrega_id, estado, tipo_evento)
+    return EntregaService(db).obtener_notificaciones_eventos(usuario, entrega_id, estado, tipo_evento, incluir_fotos)
 
 
 @router.delete("/eventos/{evento_id}")
