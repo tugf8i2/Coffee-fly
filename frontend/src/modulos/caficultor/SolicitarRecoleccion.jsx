@@ -50,14 +50,14 @@ export default function SolicitarRecoleccion({ go, token }) {
 
   return <ScrollView contentContainerStyle={styles.page}><View style={styles.content}>
     <Text style={styles.title}>Solicitar recolección</Text>
-    <Text style={styles.pageMuted}>Agrupa los bultos que tengan el mismo peso. Puedes agregar todos los grupos diferentes que necesites.</Text>
+    <Text style={styles.pageMuted}>Confirma dónde recoger el café y registra cuántos bultos vas a enviar.</Text>
     <View style={styles.formCard}>
-      <Text style={styles.cardTitle}>1. Confirma el punto de recogida</Text>
+      <Text style={styles.cardTitle}>Punto de recogida</Text>
       <Text style={styles.muted}>Revisa que la ubicación de tu finca sea correcta. Será el punto al que llegará el conductor para recoger tu café.</Text>
       <TouchableOpacity accessibilityRole="button" style={styles.secondary} onPress={() => go('farmLocation')}><Text style={styles.secondaryText}>Revisar ubicación de mi finca</Text></TouchableOpacity>
     </View>
     <View style={styles.formCard}>
-      <Text style={styles.cardTitle}>2. Describe tu carga</Text>
+      <Text style={styles.cardTitle}>Bultos de café</Text>
       <Text style={styles.muted}>Por ejemplo: 10 bultos de 50 kg. Si tienes bultos de otro peso, agrega un nuevo grupo.</Text>
       {groups.map((group, index) => <View key={group.id} style={styles.bagGroup}>
         <Text style={styles.cardTitle}>Grupo {index + 1}</Text>
@@ -69,7 +69,7 @@ export default function SolicitarRecoleccion({ go, token }) {
       </View>)}
       <TouchableOpacity accessibilityRole="button" accessibilityState={{ disabled: submitting }} disabled={submitting} style={styles.secondary} onPress={() => { attemptIdRef.current = null; setGroups((current) => [...current, emptyGroup()]); }}><Text style={styles.secondaryText}>＋ Agregar bultos de otro peso</Text></TouchableOpacity>
       <CampoFormulario label="Observaciones (opcional)" value={obs} onChangeText={(value) => { attemptIdRef.current = null; setObs(value); }} styles={styles} maxLength={100} />
-      {totalKg !== null ? <View style={styles.totalBox}><Text style={styles.totalLabel}>Peso total calculado</Text><Text style={styles.totalValue}>{totalKg.toLocaleString('es-CO')} kg · {tonnes(totalKg)}</Text></View> : null}
+      {totalKg !== null ? <View style={styles.totalBox}><Text style={styles.totalLabel}>Total de la recolección</Text><Text style={styles.totalValue}>{normalizedGroups.reduce((sum, group) => sum + group.cantidad_bultos, 0)} bultos · {totalKg.toLocaleString('es-CO')} kg · {tonnes(totalKg)}</Text></View> : null}
       {Platform.OS === 'web'
         ? <button type="button" className="pickup-request-submit" disabled={submitting} aria-busy={submitting} onClick={submit}>{submitting ? 'Enviando solicitud…' : 'Enviar solicitud'}</button>
         : <TouchableOpacity accessibilityRole="button" accessibilityState={{ disabled: submitting, busy: submitting }} disabled={submitting} style={[styles.primary, submitting && styles.buttonDisabled]} onPress={submit}><Text style={styles.primaryText}>{submitting ? 'Enviando solicitud…' : 'Enviar solicitud'}</Text></TouchableOpacity>}

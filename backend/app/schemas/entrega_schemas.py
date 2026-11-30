@@ -164,6 +164,10 @@ class HistorialAsignacionResponse(BaseModel):
 
 
 class EntregaHistorialItem(EntregaResponse):
+    grupos_bultos: Optional[list[dict]] = None
+    cantidad_bultos: Optional[int] = None
+    peso_bulto_kg: Optional[float] = None
+    peso_extra_kg: Optional[float] = None
     caficultor_nombre: str
     vehiculo_id: Optional[int] = None
     vehiculo_placa: Optional[str] = None

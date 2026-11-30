@@ -12,7 +12,7 @@ const validCoordinate = (latitude, longitude) => Number.isFinite(Number(latitude
   && Number(longitude) >= -180
   && Number(longitude) <= 180;
 
-export default function SelectorUbicacionCooperativa({ latitude, longitude, onSelect, entityLabel = 'cooperativa' }) {
+export default function SelectorUbicacionCooperativa({ latitude, longitude, onSelect, mapHeight = 360, entityLabel = 'cooperativa' }) {
   const dark = temaOscuroActivo();
   const helperColor = dark ? '#c5ddd0' : '#526451';
   const headingColor = dark ? '#f0f7f2' : '#386641';
@@ -54,7 +54,7 @@ export default function SelectorUbicacionCooperativa({ latitude, longitude, onSe
       <Text style={{ color: '#fff', fontWeight: '700' }}>{locating ? 'Obteniendo ubicación precisa...' : 'Usar mi ubicación actual'}</Text>
     </Pressable>
     {locationStatus ? <Text accessibilityLiveRegion="polite" style={{ color: helperColor, fontSize: 12 }}>{locationStatus}</Text> : null}
-    <View style={{ width: '100%', height: 360, overflow: 'hidden', borderRadius: 14 }}>
+    <View style={{ width: '100%', height: mapHeight, overflow: 'hidden', borderRadius: 14 }}>
       <MapaAbierto
         style={{ flex: 1 }}
         markers={markers}
