@@ -114,7 +114,8 @@ export default function AsignacionVehiculos({ go, token, user, initialDeliveryId
 
   const selectedWeight = selectedDeliveries.reduce((total, delivery) => total + delivery.cantidad_kg, 0);
   useEffect(() => {
-    if (!selectedDeliveries.length) { setVehicleEligibility({}); return; }
+    setVehicleEligibility({});
+    if (!selectedDeliveries.length) { setCheckingVehicles(false); return; }
     let active = true;
     setCheckingVehicles(true);
     const cooperative = selectedCooperative ? `&cooperativa_id=${selectedCooperative.id_cooperativa}` : '';
@@ -129,7 +130,8 @@ export default function AsignacionVehiculos({ go, token, user, initialDeliveryId
     return () => { active = false; };
   }, [selectedWeight, selectedDeliveries.length, selectedCooperative?.id_cooperativa, vehicles, token]);
   useEffect(() => {
-    if (!selectedVehicle) { setDriverEligibility({}); return; }
+    setDriverEligibility({});
+    if (!selectedVehicle) { setCheckingDrivers(false); return; }
     let active = true;
     setCheckingDrivers(true);
     const cooperative = selectedCooperative ? `?cooperativa_id=${selectedCooperative.id_cooperativa}` : '';
