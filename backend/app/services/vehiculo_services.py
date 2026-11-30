@@ -1,5 +1,5 @@
 from fastapi import HTTPException
-from sqlalchemy.orm import Session
+from sqlalchemy.orm import Session, defer, joinedload
 
 from app.core.time import utc_now_naive
 from app.models.configuracion_vehicular_models import ConfiguracionVehicular
@@ -129,8 +129,11 @@ class VehiculoService:
     def compatibilidad(self, peso_kg, cooperativa_id=None):
         if peso_kg <= 0:
             raise HTTPException(status_code=400, detail="El peso debe ser mayor que cero")
+        vehicles = self.db.query(Vehiculo).options(
+            defer(Vehiculo.foto_vehiculo), joinedload(Vehiculo.configuracion_catalogo)
+        ).order_by(Vehiculo.placa).limit(1000)
         return [dict(id_vehiculo=item.id_vehiculo, placa=item.placa, tipo_vehiculo=item.tipo_vehiculo,
                      configuracion=item.configuracion, capacidad_kg=float(item.capacidad_kg),
                      estado_vehiculo=item.estado_vehiculo,
                      **evaluar_vehiculo(self.db, item, peso_kg, cooperativa_id))
-                for item in self.obtener_vehiculos(limit=1000)]
+                for item in vehicles]

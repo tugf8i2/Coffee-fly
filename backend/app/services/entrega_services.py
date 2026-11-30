@@ -651,12 +651,12 @@ class EntregaService:
         return [
             {
                 "id_entrega": entrega.id_entrega,
-                "caficultor_nombre": f"{usuario.nombre_usuario} {usuario.apellido}".strip(),
+                "caficultor_nombre": f"{entrega.nombre_usuario} {entrega.apellido}".strip(),
                 "cantidad_kg": float(entrega.cantidad_kg),
                 "fecha_hora_entrega": entrega.fecha_hora_entrega,
                 "observaciones": entrega.observaciones,
             }
-            for entrega, usuario, _solicitud, _carga in self.repository.get_entregas_pendientes_asignacion()
+            for entrega in self.repository.get_entregas_pendientes_asignacion()
         ]
 
     def obtener_vehiculos_disponibles(self):
@@ -677,16 +677,16 @@ class EntregaService:
             })
         return result
 
-    def obtener_conductores_disponibles(self):
+    def obtener_conductores_disponibles(self, incluir_foto=True):
         return [
             {
-                "id_conductor": conductor.id_conductor if conductor else None,
-                "nombre_conductor": f"{usuario.nombre_usuario} {usuario.apellido}".strip(),
-                "foto_perfil": usuario.foto_perfil,
-                "licencia": conductor.licencia if conductor else None,
-                "tiene_foto_licencia": bool(conductor and conductor.foto_licencia),
+                "id_conductor": row.id_conductor,
+                "nombre_conductor": f"{row.nombre_usuario} {row.apellido}".strip(),
+                "foto_perfil": row.foto_perfil,
+                "licencia": row.licencia,
+                "tiene_foto_licencia": bool(row.tiene_foto_licencia),
             }
-            for usuario, conductor in self.repository.get_conductores_disponibles()
+            for row in self.repository.get_conductores_disponibles(incluir_foto)
         ]
 
     def obtener_cooperativas_disponibles(self):
@@ -808,7 +808,7 @@ class EntregaService:
         _, carga_id = self._obtener_carga_asignada(entrega_id, conductor_id)
         return self.repository.get_eventos_conductor(carga_id, conductor_id, utc_now_naive())
 
-    def obtener_notificaciones_eventos(self, usuario, entrega_id=None, estado=None, tipo_evento=None):
+    def obtener_notificaciones_eventos(self, usuario, entrega_id=None, estado=None, tipo_evento=None, incluir_fotos=True):
         es_caficultor = bool(usuario.rol and usuario.rol.descripcion_rol.lower() == "caficultor")
         return [{
             "id_evento": evento.id_evento,
@@ -823,14 +823,15 @@ class EntregaService:
             "estado_recoleccion": entrega.estado_entrega,
             "vehiculo_placa": vehiculo.placa if vehiculo else None,
             "conductor_nombre": f"{conductor.nombre_usuario} {conductor.apellido}".strip(),
-            "conductor_foto_perfil": conductor.foto_perfil,
-            "fotos_evidencia": evento.fotos_evidencia or [],
+            "conductor_foto_perfil": conductor.foto_perfil if incluir_fotos else None,
+            "fotos_evidencia": (evento.fotos_evidencia or []) if incluir_fotos else [],
         } for evento, carga, entrega, vehiculo, conductor, caficultor in self.repository.get_notificaciones_eventos(
             utc_now_naive(),
             usuario.id_usuario if es_caficultor else None,
             entrega_id,
             estado,
             tipo_evento,
+            incluir_fotos=incluir_fotos,
         )]
 
     def eliminar_evento(self, evento_id: UUID):

@@ -27,30 +27,32 @@ export default function AsignacionVehiculos({ go, token, user, initialDeliveryId
   const [refreshing, setRefreshing] = useState(false);
   const savingRef = useRef(false);
   const loadingRef = useRef(null);
+  const cooperativeCache = useRef(null);
   const setMessage = (text, type = 'error') => { setMessageText(text); setMessageType(type); };
 
-  const load = useCallback(async () => {
+  const load = useCallback(async (refreshCooperatives = false) => {
     if (loadingRef.current) return loadingRef.current;
     setRefreshing(true);
     const operation = (async () => { try {
       const headers = { Authorization: `Bearer ${token}` };
-      const [deliveriesResponse, vehiclesResponse, driversResponse, cooperativesResponse] = await Promise.all([
-        fetchApi(`${API_BASE_URL}/entregas/pendientes-asignacion`, { headers }),
-        fetchApi(`${API_BASE_URL}/entregas/vehiculos-disponibles`, { headers }),
-        fetchApi(`${API_BASE_URL}/entregas/conductores-disponibles`, { headers }),
-        fetchApi(`${API_BASE_URL}/entregas/cooperativas-disponibles`, { headers }),
-      ]);
-      const [deliveriesData, vehiclesData, driversData, cooperativesData] = await Promise.all([
-        deliveriesResponse.json(), vehiclesResponse.json(), driversResponse.json(), cooperativesResponse.json(),
-      ]);
-      if (!deliveriesResponse.ok) throw Error(apiErrorMessage(deliveriesData, 'No se pudieron cargar las entregas pendientes.'));
-      if (!vehiclesResponse.ok) throw Error(apiErrorMessage(vehiclesData, 'No se pudieron cargar los vehículos disponibles.'));
-      if (!driversResponse.ok) throw Error(apiErrorMessage(driversData, 'No se pudieron cargar los conductores.'));
-      if (!cooperativesResponse.ok) throw Error(apiErrorMessage(cooperativesData, 'No se pudieron cargar las cooperativas.'));
+      const read = async (name, message) => {
+        const response = await fetchApi(`${API_BASE_URL}/entregas/${name}`, { headers });
+        const data = await response.json();
+        if (!response.ok) throw Error(apiErrorMessage(data, message));
+        return data;
+      };
+      const deliveriesData = await read('pendientes-asignacion', 'No se pudieron cargar las entregas pendientes.');
+      const vehiclesData = await read('vehiculos-disponibles', 'No se pudieron cargar los vehículos disponibles.');
+      const driversData = await read('conductores-disponibles?incluir_foto=false', 'No se pudieron cargar los conductores.');
+      if (refreshCooperatives || cooperativeCache.current?.token !== token) {
+        const items = await read('cooperativas-disponibles', 'No se pudieron cargar las cooperativas.');
+        cooperativeCache.current = { token, items };
+        setCooperatives(items);
+      }
+      const cooperativesData = cooperativeCache.current.items;
       setDeliveries(deliveriesData);
       setVehicles(vehiclesData);
       setDrivers(driversData);
-      setCooperatives(cooperativesData);
       setSelectedDeliveries((current) => current.filter((selected) => deliveriesData.some((item) => item.id_entrega === selected.id_entrega)));
       setSelectedVehicle((current) => current && vehiclesData.some((item) => item.id_vehiculo === current.id_vehiculo) ? current : null);
       setSelectedDriver((current) => current && driversData.some((item) => item.id_conductor === current.id_conductor) ? current : null);
@@ -61,7 +63,7 @@ export default function AsignacionVehiculos({ go, token, user, initialDeliveryId
     return operation;
   }, [token]);
 
-  usePolling(load, 30000);
+  usePolling(() => savingRef.current ? undefined : load(), 30000);
   const initialApplied = useRef(false);
   useEffect(() => {
     if (initialApplied.current || !initialDeliveryId) return;
@@ -104,6 +106,7 @@ export default function AsignacionVehiculos({ go, token, user, initialDeliveryId
       setSelectedVehicle(null);
       setSelectedDriver(null);
       setSelectedCooperative(null);
+      await loadingRef.current;
       await load();
     } catch (error) { setMessage(error.message); }
     finally { savingRef.current = false; setSaving(false); }
@@ -144,7 +147,7 @@ export default function AsignacionVehiculos({ go, token, user, initialDeliveryId
 
   if (Platform.OS === 'web' && user?.rol === 'coordinador') return <AsignacionVista
     {...{deliveries, vehicles, drivers, cooperatives, selectedDeliveries, selectedVehicle, selectedDriver, selectedCooperative, setSelectedDeliveries, setSelectedVehicle, setSelectedDriver, setSelectedCooperative, selectedWeight, saving, refreshing, message, messageType, vehicleEligibility, driverEligibility, checkingVehicles, checkingDrivers}}
-    onAssign={assign} onRefresh={load} onCancel={() => go('deliveries')}
+    onAssign={assign} onRefresh={() => load(true)} onCancel={() => go('deliveries')}
     onHistory={() => go('assignmentHistory')}
     onIncomplete={(driver) => setMessage(`${driver.nombre_conductor} necesita completar el tipo y la foto de licencia en Administración de usuarios antes de asignarlo.`)}
   />;
@@ -197,7 +200,7 @@ export default function AsignacionVehiculos({ go, token, user, initialDeliveryId
       <Text style={styles.muted}>{cooperative.ciudad}, {cooperative.departamento}</Text>
     </TouchableOpacity>)}</View>
     {!cooperatives.length ? <Text style={styles.error}>No hay cooperativas con ubicación registradas. El registrador debe crear una antes de asignar la entrega.</Text> : null}
-    <TouchableOpacity accessibilityRole="button" accessibilityState={{ busy: refreshing, disabled: refreshing || saving }} disabled={refreshing || saving} style={[styles.secondary, (refreshing || saving) && styles.buttonDisabled]} onPress={load}><Text style={styles.secondaryText}>{refreshing ? 'Actualizando…' : 'Actualizar disponibilidad'}</Text></TouchableOpacity>
+    <TouchableOpacity accessibilityRole="button" accessibilityState={{ busy: refreshing, disabled: refreshing || saving }} disabled={refreshing || saving} style={[styles.secondary, (refreshing || saving) && styles.buttonDisabled]} onPress={() => load(true)}><Text style={styles.secondaryText}>{refreshing ? 'Actualizando…' : 'Actualizar disponibilidad'}</Text></TouchableOpacity>
     <TouchableOpacity accessibilityRole="button" accessibilityState={{ busy: saving, disabled: saving }} disabled={saving} style={[styles.primary, saving && styles.buttonDisabled]} onPress={assign}><Text style={styles.primaryText}>{saving ? 'Asignando viaje…' : 'Asignar viaje'}</Text></TouchableOpacity>
   </ScrollView>;
 }

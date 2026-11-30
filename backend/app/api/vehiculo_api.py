@@ -1,5 +1,6 @@
 from fastapi import APIRouter, Depends, Query
-from sqlalchemy.orm import Session
+from sqlalchemy.orm import Session, defer, joinedload
+from app.models.viaje_models import Viaje
 
 from app.core.database import get_db
 
@@ -48,13 +49,22 @@ def compatibilidad_vehiculos(peso_kg: float = Query(gt=0), cooperativa_id: int |
 def compatibilidad_conductores(id_vehiculo: int, cooperativa_id: int | None = None,
                               db: Session = Depends(get_db), _coordinador: Usuario = Depends(require_roles("coordinador"))):
     vehiculo = VehiculoService(db).obtener_vehiculo(id_vehiculo)
+    en_viaje = db.query(Viaje.id_viaje).filter(
+        Viaje.conductor_id == Conductor.id_conductor, Viaje.estado_viaje == "en_camino"
+    ).exists()
+    filas = db.query(Conductor, Conductor.foto_licencia != "", en_viaje).options(
+        defer(Conductor.foto_licencia),
+        joinedload(Conductor.usuarios).load_only(Usuario.nombre_usuario, Usuario.apellido, Usuario.habilitado)
+        .joinedload(Usuario.rol),
+    ).order_by(Conductor.id_conductor)
     return [dict(id_conductor=conductor.id_conductor,
                  nombre_conductor=f"{conductor.usuarios.nombre_usuario} {conductor.usuarios.apellido}".strip(),
                  licencia=conductor.licencia,
                  fecha_vencimiento_licencia=conductor.fecha_vencimiento_licencia,
-                 tiene_foto_licencia=bool(conductor.foto_licencia),
-                 **evaluar_conductor(db, conductor, vehiculo, cooperativa_id))
-            for conductor in db.query(Conductor).order_by(Conductor.id_conductor).all()]
+                 tiene_foto_licencia=bool(foto),
+                 **evaluar_conductor(db, conductor, vehiculo, cooperativa_id,
+                                    tiene_foto=bool(foto), en_viaje=activo))
+            for conductor, foto, activo in filas]
 
 
 @router.get("/conductores-disponibles")

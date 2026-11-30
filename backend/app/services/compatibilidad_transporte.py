@@ -82,7 +82,7 @@ def evaluar_vehiculo(db, vehiculo, peso_kg=None, cooperativa_id=None):
             "licencia_requerida": vehiculo.licencia_minima_requerida}
 
 
-def evaluar_conductor(db, conductor, vehiculo, cooperativa_id=None):
+def evaluar_conductor(db, conductor, vehiculo, cooperativa_id=None, *, tiene_foto=None, en_viaje=None):
     motivos = []
     if conductor is None:
         return {"compatible": False, "motivos": ["El conductor no tiene perfil registrado."]}
@@ -91,11 +91,17 @@ def evaluar_conductor(db, conductor, vehiculo, cooperativa_id=None):
         motivos.append("El conductor no está habilitado para conducir.")
     if (conductor.estado_conductor or "disponible") not in ("disponible", "asignado"):
         motivos.append("El conductor no está disponible.")
-    if db.query(Viaje.id_viaje).filter(Viaje.conductor_id == conductor.id_conductor, Viaje.estado_viaje == "en_camino").first():
+    if en_viaje is None:
+        en_viaje = db.query(Viaje.id_viaje).filter(
+            Viaje.conductor_id == conductor.id_conductor, Viaje.estado_viaje == "en_camino"
+        ).first() is not None
+    if en_viaje:
         motivos.append("El conductor ya está en un viaje activo.")
     if cooperativa_id is not None and conductor.cooperativa_id not in (None, cooperativa_id):
         motivos.append("El conductor pertenece a otra cooperativa.")
-    if not conductor.foto_licencia or not conductor.numero_licencia:
+    if tiene_foto is None:
+        tiene_foto = bool(conductor.foto_licencia)
+    if not tiene_foto or not conductor.numero_licencia:
         motivos.append("Faltan el número o la imagen de la licencia.")
     if not licencia_compatible(conductor.licencia, vehiculo.licencia_minima_requerida):
         motivos.append(f"El vehículo requiere licencia {vehiculo.licencia_minima_requerida or 'válida'} y el conductor posee {conductor.licencia or 'ninguna'}.")
