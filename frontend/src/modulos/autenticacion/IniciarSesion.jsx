@@ -44,51 +44,30 @@ export default function IniciarSesion({ onLogin }) {
       setLoading(false);
     }
   };
-  const brand = <View style={styles.loginBrand}>
-    <Image source={logo} style={styles.loginLogo} resizeMode="contain" />
-    <Text style={styles.loginBrandName}>Coffee Fly</Text>
-    <Text style={styles.loginSlogan}>Tu café viaja</Text>
-  </View>;
-  const motto = <View style={[styles.loginMotto, !desktop && styles.loginMottoMobile]}>
-    <Text style={[styles.loginMottoText, mottoFontLoaded && styles.loginMottoFont, !desktop && styles.loginMottoTextMobile]}>Del campo</Text>
-    <Text style={[styles.loginMottoText, mottoFontLoaded && styles.loginMottoFont, styles.loginMottoSecondLine, !desktop && styles.loginMottoTextMobile]}>a su destino</Text>
-    <View style={styles.loginMottoUnderline} />
-  </View>;
-
   return <KeyboardAvoidingView style={styles.loginPage} behavior={Platform.OS === 'ios' ? 'padding' : undefined}>
     <ScrollView style={styles.loginScroller} contentContainerStyle={styles.loginScroll} keyboardShouldPersistTaps="handled" showsVerticalScrollIndicator={false} alwaysBounceVertical>
       <View style={[styles.loginLayout, !desktop && styles.loginLayoutMobile]}>
-        <ImageBackground source={desktop ? panelBackground : background} resizeMode="cover" style={[styles.loginVisual, !desktop && styles.loginVisualMobile]} imageStyle={[styles.loginVisualImage, desktop ? styles.loginVisualImageDesktop : styles.loginVisualImageMobile]}>
-          <View style={styles.loginVisualShade} />
-          {desktop ? <View style={styles.loginStory}>
-            {brand}
-            <View style={styles.loginStoryCopy}>
-              <Text style={styles.loginStoryTitle}>Conectamos el campo con grandes destinos</Text>
-              <Text style={styles.loginStoryBody}>Una plataforma que une a caficultores, cooperativas y transportadores para que el café llegue más lejos.</Text>
-            </View>
-            <View style={styles.loginBenefits}>
-              <Text style={styles.loginBenefit}>●  Más oportunidades para el caficultor</Text>
-              <Text style={styles.loginBenefit}>●  Transporte seguro y confiable</Text>
-              <Text style={styles.loginBenefit}>●  Trazabilidad en tiempo real</Text>
-              <Text style={styles.loginBenefit}>●  Un café colombiano para el mundo</Text>
-            </View>
-            {motto}
-          </View> : motto}
+        <ImageBackground source={desktop ? panelBackground : background} resizeMode="cover" imageStyle={styles.coverImage} style={[styles.loginVisual, !desktop && styles.loginVisualMobile]}>
+          {desktop && <View style={styles.caption}>
+            <Text style={[styles.motto, mottoFontLoaded && styles.mottoFont]}>Del campo a su destino</Text>
+          </View>}
         </ImageBackground>
 
         <View style={[styles.loginPanel, !desktop && styles.loginPanelMobile]}>
-          <View style={[styles.loginCard, !desktop && styles.loginCardMobile]}>
-            {brand}
-            <Text style={styles.loginTitle}>Inicia sesión</Text>
-            <Text style={styles.loginDescription}>Accede a tu cuenta</Text>
+          <View style={[styles.loginCard, !desktop && styles.mobileForm]}>
+            <View style={styles.brand}>
+              <Image source={logo} style={styles.logo} resizeMode="contain" accessible={false} />
+              <Text style={styles.brandName}>Coffee Fly</Text>
+            </View>
+            <Text accessibilityRole="header" style={styles.loginTitle}>Inicia sesión</Text>
+            <Text style={styles.loginDescription}>Usa el correo asignado a tu cuenta.</Text>
             <View style={styles.loginFields}>
               <CampoFormulario
                 label="Correo electrónico"
-                icon="✉"
                 value={email}
                 onChangeText={setEmail}
                 styles={styles}
-                placeholder="ej. usuario@coffeefly.com"
+                placeholder="nombre@ejemplo.com"
                 autoCapitalize="none"
                 autoCorrect={false}
                 keyboardType="email-address"
@@ -96,7 +75,6 @@ export default function IniciarSesion({ onLogin }) {
               />
               <CampoFormulario
                 label="Contraseña"
-                icon="▢"
                 value={password}
                 onChangeText={setPassword}
                 secureTextEntry
@@ -110,16 +88,9 @@ export default function IniciarSesion({ onLogin }) {
             {error ? <FeedbackMessage type="error">{error}</FeedbackMessage> : null}
             <TouchableOpacity accessibilityRole="button" accessibilityState={{ disabled: loading, busy: loading }} style={[styles.loginButton, loading && styles.loading]} onPress={submit} disabled={loading}>
               <Text style={styles.loginButtonText}>{loading ? 'Iniciando sesión…' : 'Iniciar sesión'}</Text>
-              {!loading ? <Text style={styles.loginButtonArrow}>→</Text> : null}
             </TouchableOpacity>
-            <Text style={styles.loginHelp}>Usa el correo asignado a tu cuenta.</Text>
           </View>
-          <View style={styles.loginTrustRow}>
-            <Text style={styles.loginTrust}>◇  Conexión segura</Text>
-            <Text style={styles.loginTrust}>▣  Tus datos están protegidos</Text>
-            <Text style={styles.loginTrust}>♧  Comprometidos con el café</Text>
-          </View>
-          <Text style={styles.loginCopyright}>Coffee Fly © 2026. Todos los derechos reservados.</Text>
+          <Text style={styles.loginCopyright}>© 2026 Coffee Fly</Text>
         </View>
       </View>
     </ScrollView>
